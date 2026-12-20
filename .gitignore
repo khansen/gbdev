@@ -8,3 +8,5 @@
 *.sms
 *.sym
 .DS_Store
+
+/build/verify-sound-engine-flags/

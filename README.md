@@ -1,5 +1,15 @@
 # Game Boy development
 
+## Regression tests
+
+Run `make test` from the repository root. The tests run on Linux and macOS
+without an emulator or the music converters.
+
+- `make test-sound` uses Ruby and RGBDS (tested with 1.0.4) to assemble and
+  link the sound engine with all 64 combinations of feature flags.
+- `make test-cues` uses a C compiler and Python 3 to check xm2cues against
+  the three D-pad Hero cue files and exercise empty and malformed modules.
+
 ## How to build the projects
 
 ### Game Boy

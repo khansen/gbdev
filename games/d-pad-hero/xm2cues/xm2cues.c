@@ -43,7 +43,7 @@ static void output_stream_put_bits(struct output_stream *stream, int n, int v)
     for (i = n-1; i >= 0; --i) {
         if (!(stream->bit_index & 7) && stream->bit_index)
             output_stream_put_helper(stream);
-        stream->bits |= ((v & (1 << i)) >> i) << (7 - (stream->bit_index & 7));
+        stream->bits |= (unsigned char)(((v >> i) & 1) << (7 - (stream->bit_index & 7)));
         ++stream->bit_index;
     }
 }
@@ -59,7 +59,12 @@ static void output_delay(struct output_stream *stream, int delay)
 {
     int buf[256];
     int pos = 0;
-    assert(delay);
+    /* Keep long rests within the delay buffer using 32-row empty cues. */
+    while (delay > 4096) {
+        output_stream_put_bits(stream, 3, 7); /* 32 rows */
+        output_stream_put_bits(stream, 4, 0);
+        delay -= 32;
+    }
     while (delay) {
         static int factors[8] = { 1, 2, 4, 8, 12, 16, 24, 32 };
         int i;
@@ -114,7 +119,7 @@ struct lane_event *lane_event_vector_push(struct lane_event_vector *vector)
 {
     if (vector->count >= vector->capacity) {
         vector->capacity += LANE_EVENT_VECTOR_GROWTH;
-        vector->data = (struct lane_event *)realloc(vector->data, vector->capacity * sizeof(struct lane_event));
+        vector->data = (struct lane_event *)realloc(vector->data, (size_t)vector->capacity * sizeof(struct lane_event));
         assert(vector->data);
     }
     return &vector->data[vector->count++];
@@ -162,7 +167,7 @@ struct cue *cue_vector_push(struct cue_vector *vector)
 {
     if (vector->count >= vector->capacity) {
         vector->capacity += CUE_VECTOR_GROWTH;
-        vector->data = (struct cue *)realloc(vector->data, vector->capacity * sizeof(struct cue));
+        vector->data = (struct cue *)realloc(vector->data, (size_t)vector->capacity * sizeof(struct cue));
         assert(vector->data);
     }
     return &vector->data[vector->count++];
@@ -208,7 +213,7 @@ struct diagnostic *diagnostic_vector_push(struct diagnostic_vector *vector)
 {
     if (vector->count >= vector->capacity) {
         vector->capacity += DIAGNOSTIC_VECTOR_GROWTH;
-        vector->data = (struct diagnostic *)realloc(vector->data, vector->capacity * sizeof(struct diagnostic));
+        vector->data = (struct diagnostic *)realloc(vector->data, (size_t)vector->capacity * sizeof(struct diagnostic));
         assert(vector->data);
     }
     return &vector->data[vector->count++];
@@ -408,18 +413,18 @@ void combine_lane_events_into_cues(const struct lane_event_vector *lane_events,
                     cue->row_in_pattern = event->row_in_pattern;
                     assert(event->slot->note);
                     if (event->slot->instrument == 0x41) {
-                        cue->deterministic_lanes_mask |= (1 << lane);
+                        cue->deterministic_lanes_mask |= (unsigned char)(1u << lane);
                     }
                     else if (event->slot->instrument == 0x42) {
-                        cue->candidate_lanes_mask |= (1 << lane);
+                        cue->candidate_lanes_mask |= (unsigned char)(1u << lane);
                     }
                     int hold_duration = event->end_row - event->start_row;
                     if (hold_duration > 0) {
-                        cue->hold_lanes_mask |= (1 << lane);
+                        cue->hold_lanes_mask |= (unsigned char)(1u << lane);
                         cue->hold_durations[lane] = (hold_duration - 1) / 4;
                     }
                     if (event->slot->effect_type == EFFECT_TYPE_I) { /* Intensity */
-                        cue->intensity_lanes_mask |= (1 << lane);
+                        cue->intensity_lanes_mask |= (unsigned char)(1u << lane);
                         cue->intensities[lane] = event->slot->effect_param;
                     }
                     /* Advance to next event in this lane */
@@ -452,8 +457,7 @@ void combine_lane_events_into_cues(const struct lane_event_vector *lane_events,
 
 void output_cues_assembly_code(struct output_stream *stream,
                                const struct cue_vector *cues,
-                               const struct xm2cues_options *options,
-                               const struct xm *xm)
+                               const struct xm2cues_options *options)
 {
     FILE *out = stream->fp;
     fprintf(out, "; Generated from %s by %s\n", options->input_filename, options->program_version);
@@ -461,21 +465,22 @@ void output_cues_assembly_code(struct output_stream *stream,
     /* Output the header */
     int progress_inc;
     static const int progress_max = 96;
-    progress_inc = (progress_max << 8) / cues->count;
+    progress_inc = cues->count ? (progress_max << 8) / cues->count : 0;
     assert(progress_inc < 65536);
     fprintf(out, "%scues:\n", options->label_prefix);
     fprintf(out, "db $%.2X,$%.2X\n", progress_inc >> 8, progress_inc & 0xFF);
 
     /* Output cues */
     int previous_row = 0;
-    if (cues->count > 0) {
+    if (cues->count > 0 && cues->data[0].row > 0) {
         /* The first payload is an empty cue (followed by the initial delay) */
         output_stream_put_bits(stream, 4, 0);
     }
     for (int i = 0; i < cues->count; ++i) {
         const struct cue *cue = &cues->data[i];
         int delay = cue->row - previous_row;
-        output_delay(stream, delay);
+        if (delay > 0)
+            output_delay(stream, delay);
         previous_row = cue->row;
         /* Output base payload */
         if (cue->hold_lanes_mask || cue->candidate_lanes_mask || cue->intensity_lanes_mask) {
@@ -548,6 +553,10 @@ int convert_xm_to_cues(const struct xm *xm, const struct xm2cues_options *option
     struct diagnostic_vector diagnostics;
     struct cue_vector cues;
 
+    if (xm->header.channel_count < channel_base + NUM_LANES) {
+        fprintf(stderr, "xm2cues: expected cue lanes on channels 5 through 8\n");
+        return 0;
+    }
     diagnostic_vector_init(&diagnostics);
 
     /* First pass: Extract lane events */
@@ -567,7 +576,7 @@ int convert_xm_to_cues(const struct xm *xm, const struct xm2cues_options *option
     if (!has_errors) {
         /* Third pass: Output the data */
         output_stream_init(&stream, out);
-        output_cues_assembly_code(&stream, &cues, options, xm);
+        output_cues_assembly_code(&stream, &cues, options);
     }
 
     /* Cleanup */

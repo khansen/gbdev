@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <assert.h>
+#include <sys/stat.h>
 
 #include "xm.h"
 #include "xm2cues.h"
@@ -9,7 +9,7 @@
 static char program_version[] = "xm2cues 1.0";
 
 /* Prints usage message and exits. */
-static void usage()
+static void usage(void)
 {
     printf(
         "Usage: xm2cues [--output=FILE]\n"
@@ -20,13 +20,13 @@ static void usage()
 }
 
 /* Prints help message and exits. */
-static void help()
+static void help(void)
 {
     printf("Usage: xm2cues [OPTION...] FILE\n"
            "xm2cues converts Fasttracker ][ eXtended Module (XM) files to D-pad Hero button data.\n\n"
            "Options:\n\n"
            "  --output=FILE                   Store output in FILE\n"
-           "  --verbose                       Print progress information to standard output\n"  
+           "  --verbose                       Print progress information to standard output\n"
            "  --help                          Give this help list\n"
            "  --usage                         Give a short usage message\n"
            "  --version                       Print program version\n");
@@ -34,7 +34,7 @@ static void help()
 }
 
 /* Prints version and exits. */
-static void version()
+static void version(void)
 {
     printf("%s\n", program_version);
     exit(0);
@@ -53,8 +53,8 @@ int main(int argc, char *argv[])
     options.label_prefix = 0;
     /* Process arguments. */
     {
-        char *p;
-        while ((p = *(++argv))) {
+        for (int i = 1; i < argc; ++i) {
+            const char *p = argv[i];
             if (!strncmp("--", p, 2)) {
                 const char *opt = &p[2];
                 if (!strncmp("output=", opt, 7)) {
@@ -72,6 +72,9 @@ int main(int argc, char *argv[])
 			    "Try `xm2cues --help' or `xm2cues --usage' for more information.\n", p);
                     return(-1);
                 }
+            } else if (input_filename) {
+                fprintf(stderr, "xm2cues: expected one input file\n");
+                return EXIT_FAILURE;
             } else {
                 input_filename = p;
             }
@@ -84,90 +87,67 @@ int main(int argc, char *argv[])
         return(-1);
     }
 
-    {
-        struct xm xm;
-        FILE *out;
-        if (!output_filename)
-            out = stdout;
-        else {
-            out = fopen(output_filename, "wt");
-            if (!out) {
-                fprintf(stderr, "xm2cues: failed to open `%s' for writing\n", output_filename);
-                return(-1);
-            }
-        }
-
-        {
-            FILE *in;
-            in = fopen(input_filename, "rb");
-            if (!in) {
-                fprintf(stderr, "xm2cues: failed to open `%s' for reading\n", input_filename);
-                return(-1);
-            }
-            if (verbose)
-                fprintf(stdout, "Reading `%s'...\n", input_filename);
-            int ret = xm_read(in, &xm);
-            if (ret != XM_NO_ERROR) {
-                switch (ret) {
-                    case XM_FORMAT_ERROR:
-                        fprintf(stderr, "xm2cues: `%s' is not a valid XM file\n", input_filename);
-                        break;
-                    case XM_VERSION_ERROR:
-                        fprintf(stderr, "xm2cues: `%s' has an unsupported XM version\n", input_filename);
-                        break;
-                    case XM_HEADER_SIZE_ERROR:
-                        fprintf(stderr, "xm2cues: `%s' has an invalid XM header size\n", input_filename);
-                        break;
-                    default:
-                        fprintf(stderr, "xm2cues: an unknown error occurred while reading `%s'\n", input_filename);
-                        break;
-                }
-                fclose(in);
-                return(-1);
-            }
-            if (verbose)
-                fprintf(stdout, "OK.\n");
-        }
-
-        if (verbose)
-            xm_print_header(&xm.header, stdout);
-
-        if (verbose)
-            fprintf(stdout, "Converting...\n");
-
-        {
-            const char *begin;
-            char *prefix;
-            int len;
-            /* Use basename of input filename as prefix */
-            char *last_dot;
-            begin = strrchr(input_filename, '/');
-            if (begin)
-                ++begin;
-            else
-                begin = input_filename;
-            last_dot = strrchr(begin, '.');
-            if (!last_dot)
-                len = strlen(begin);
-            else
-                len = last_dot - begin;
-            prefix = (char *)malloc(len + 2);
-            prefix[len] = '_';
-            prefix[len+1] = '\0';
-            strncpy(prefix, begin, len);
-
-            options.label_prefix = prefix;
-            options.input_filename = input_filename;
-            options.program_version = program_version;
-            exit_code = convert_xm_to_cues(&xm, &options, out) ? 0 : -1;
-
-            free(prefix);
-        }
-
-        if (verbose)
-            fprintf(stdout, "Done.\n");
-
-        xm_destroy(&xm);
+    FILE *in = fopen(input_filename, "rb");
+    if (!in) {
+        fprintf(stderr, "xm2cues: failed to open '%s' for reading\n", input_filename);
+        return EXIT_FAILURE;
     }
+    struct xm xm;
+    int ret = xm_read(in, &xm);
+    fclose(in);
+    if (ret != XM_NO_ERROR) {
+        const char *reason = "invalid XM file";
+        switch (ret) {
+            case XM_VERSION_ERROR: reason = "unsupported XM version"; break;
+            case XM_HEADER_SIZE_ERROR: reason = "invalid header size"; break;
+            case XM_PREMATURE_END_OF_FILE_ERROR: reason = "truncated XM file"; break;
+            case XM_MEMORY_ERROR: reason = "out of memory"; break;
+        }
+        fprintf(stderr, "xm2cues: %s: %s\n", input_filename, reason);
+        return EXIT_FAILURE;
+    }
+
+    if (verbose)
+        xm_print_header(&xm.header, stdout);
+
+    const char *slash = strrchr(input_filename, '/');
+    const char *begin = slash ? slash + 1 : input_filename;
+    const char *dot = strrchr(begin, '.');
+    size_t len = dot ? (size_t)(dot - begin) : strlen(begin);
+    char *prefix = malloc(len + 2);
+    if (!prefix) {
+        fprintf(stderr, "xm2cues: out of memory\n");
+        xm_destroy(&xm);
+        return EXIT_FAILURE;
+    }
+    memcpy(prefix, begin, len);
+    strcpy(prefix + len, "_");
+    options.label_prefix = prefix;
+    options.input_filename = input_filename;
+    options.program_version = program_version;
+
+    struct stat src, dst;
+    if (output_filename && stat(input_filename, &src) == 0 &&
+        stat(output_filename, &dst) == 0 && src.st_dev == dst.st_dev &&
+        src.st_ino == dst.st_ino) {
+        fprintf(stderr, "xm2cues: input and output must be different files\n");
+        exit_code = EXIT_FAILURE;
+    } else {
+        FILE *out = output_filename ? fopen(output_filename, "w") : stdout;
+        if (!out) {
+            fprintf(stderr, "xm2cues: failed to open '%s' for writing\n", output_filename);
+            exit_code = EXIT_FAILURE;
+        } else {
+            if (!convert_xm_to_cues(&xm, &options, out))
+                exit_code = EXIT_FAILURE;
+            int failed = ferror(out);
+            if (fclose(out) != 0 || failed) {
+                fprintf(stderr, "xm2cues: failed to write output\n");
+                exit_code = EXIT_FAILURE;
+            }
+        }
+    }
+    free(prefix);
+    xm_destroy(&xm);
     return exit_code;
 }

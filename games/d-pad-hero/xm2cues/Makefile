@@ -1,5 +1,5 @@
 INSTALL = install
-CFLAGS = -Wall -g
+CFLAGS = -std=c11 -Wall -Wextra -Wpedantic -Wconversion -g
 LFLAGS =
 OBJS = xm2cues.o xm.o main.o
 
@@ -15,8 +15,14 @@ docbookxsldir = /sw/share/xml/xsl/docbook-xsl
 xm2cues: $(OBJS)
 	$(CC) $(LFLAGS) $(OBJS) -o xm2cues
 
+$(OBJS): xm.h
+main.o xm2cues.o: xm2cues.h
+
 %.o: %.c
 	$(CC) $(CFLAGS) -c $< -o $@
+
+test: xm2cues
+	python3 test_xm2cues.py
 
 install: xm2cues
 	$(INSTALL) -m 0755 xm2cues $(bindir)
@@ -24,4 +30,4 @@ install: xm2cues
 clean:
 	rm -f $(OBJS) xm2cues xm2cues.exe
 
-.PHONY: clean install
+.PHONY: test clean install
