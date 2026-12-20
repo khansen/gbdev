@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/checkout@v6
+        with:
+          repository: gbdev/rgbds
+          ref: f7b8207322aa9e3714ef0d98d01989f320103026 # v1.0.4
+          path: build/rgbds
+      - name: Build RGBDS assembler and linker
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then
+            brew install bison
+            export PATH="$(brew --prefix bison)/bin:$PATH"
+          else
+            sudo apt-get update
+            sudo apt-get install -y bison
+          fi
+          make -C build/rgbds -j 2 CXXFLAGS="-O2 -DNDEBUG" rgbasm rgblink
+          echo "$PWD/build/rgbds" >> "$GITHUB_PATH"
+      - name: Verify sound engine and cue conversion
+        run: |
+          make test CFLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Wconversion -Werror"
+      - name: Check xm2cues with sanitizers
+        if: runner.os == 'macOS'
+        env:
+          UBSAN_OPTIONS: halt_on_error=1
+        run: |
+          make -B test-cues CFLAGS="-std=c11 -O1 -g -fsanitize=address,undefined" \
+                            LFLAGS="-fsanitize=address,undefined"
