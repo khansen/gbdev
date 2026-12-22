@@ -21,6 +21,7 @@ def run_album(rom: Path, probe: bool, timings: list, gap: int) -> None:
     gb = make_pyboy(rom)
     ram = gb.memory
     index = -1
+    wrapped = False
     calls = 0
     waits = 0
     last_active = 0
@@ -34,7 +35,6 @@ def run_album(rom: Path, probe: bool, timings: list, gap: int) -> None:
         if index >= 0:
             timing = timings[index]
             expected = timing["full"] + 1 if probe else timing["play"]
-            require(waits == (gap if index else 0), f"song {index}: unexpected gap of {waits} frames")
             if probe and timing["quiet"]:
                 require(timing["full"] - last_active == timing["quiet"],
                         f"song {index}: recheck quiet tail, last active tick {last_active}")
@@ -49,12 +49,12 @@ def run_album(rom: Path, probe: bool, timings: list, gap: int) -> None:
 
     def play(_):
         nonlocal waits, last_active
-        if not 0 <= index < len(lengths):
+        if index < 0 or wrapped:
             return
         if calls == 0:
             waits += 1
             require(ram[0xff25] == 0, f"song {index}: output enabled during gap")
-            require(read_word(gb, symbols["hAutoAdvanceFrames"]) == lengths[index],
+            require(read_word(gb, symbols["hAutoAdvanceFrames"]) == lengths[index % len(lengths)],
                     f"song {index}: countdown moved during gap")
         elif probe and timings[index]["quiet"] and calls <= timings[index]["full"]:
             # At less than 4 the wave channel's two hardware level bits are zero.
@@ -63,11 +63,16 @@ def run_album(rom: Path, probe: bool, timings: list, gap: int) -> None:
                 last_active = calls
 
     def update(_):
-        nonlocal calls, channels
-        if not 0 <= index < len(lengths):
+        nonlocal calls, channels, wrapped
+        if index < 0 or wrapped:
             return
         require(ram[symbols["hMainState"]] == MAIN_STATE_PLAY,
                 f"song {index}: unexpected sound update during handoff")
+        if index == len(lengths):
+            # The wait follows StartSong, including on singleton playlists.
+            require(waits == gap, f"wrap gap was {waits} frames, expected {gap}")
+            wrapped = True
+            return
         calls += 1
         if calls == 1:
             speeds = music_speeds(gb, symbols["wTracks"])
@@ -121,9 +126,9 @@ def run_album(rom: Path, probe: bool, timings: list, gap: int) -> None:
             gb.tick(512, False, False)
             if failures:
                 raise failures[0]
-            if index == len(lengths):
+            if wrapped:
                 break
-        require(index == len(lengths), f"Album stalled at song {index}, tick {calls}")
+        require(wrapped, f"Album stalled at song {index}, tick {calls}")
         label = "first tick of pass two" if probe else "unmodified Album and wrap"
         print(f"ok {label}, {len(lengths)} songs, {ticks} music ticks, {gap} extra gap frames")
     finally:

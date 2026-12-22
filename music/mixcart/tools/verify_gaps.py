@@ -19,6 +19,8 @@ def exercise(rom, gap, shuffle, action):
     waits = []
     paused = []
     active = []
+    controls = []
+    effects = []
 
     def start(_):
         starts.append(ram[sym["hCurrentSong"]])
@@ -26,6 +28,9 @@ def exercise(rom, gap, shuffle, action):
     def update(_):
         if starts and ram[sym["hMainState"]] == MAIN_STATE_PLAY:
             ticks.append(len(starts))
+            if len(starts) == 2:
+                # Sample before a first-row command (Risa sets volume to zero).
+                controls.append((ram[sym["hMasterVol"]], ram[sym["hSoundStatus"]] & 15))
 
     def play(_):
         counter = sym["hAutoAdvanceFrames"]
@@ -35,7 +40,7 @@ def exercise(rom, gap, shuffle, action):
         if len(starts) != 2:
             return
         if ticks[-1] == 2:
-            active.append((ram[NR51], ram[sym["hMasterVol"]], ram[sym["hSoundStatus"]] & 15))
+            active.append((ram[NR51], ram[sym["wTracks"] + 4 * TRACK_SIZEOF]))
             return
         track = sym["wTracks"]
         waits.append((ram[NR51], read_word(gb, counter), bytes(ram[track:track + 4 * TRACK_SIZEOF])))
@@ -46,9 +51,15 @@ def exercise(rom, gap, shuffle, action):
 
     def pause(_):
         paused.append(ram[sym["hAutoGap"]])
+        if action == 0:
+            # Move the cursor for real, then cancel before the blip finishes.
+            if len(paused) == 3:
+                ram[sym["hButtonsPressed"]] = 0x80  # Down
+            effects.append(ram[sym["wTracks"] + 4 * TRACK_SIZEOF])
         if len(paused) == 6:
             # Navigate to Restart or Next, or cancel the menu with B.
-            ram[sym["hCurrentPauseMenuItem"]] = action
+            if action:
+                ram[sym["hCurrentPauseMenuItem"]] = action
             ram[sym["hButtonsPressed"]] = 1 if action else 2
 
     try:
@@ -76,9 +87,13 @@ def exercise(rom, gap, shuffle, action):
             require(len(waits) == 3 and ticks[:2] == [1, 3], "manual song change kept gap")
         else:
             require(len(waits) == gap and ticks[:2] == [1, 2], f"gap length {len(waits)}, expected {gap}")
+            if action == 0:
+                require(effects[-1] != 0xff, "test failed to start a menu sound")
+                require(active and active[0][1] == 0xff,
+                        "menu SFX displaced pulse 1 on the first music tick")
             volume, mask = (0xe0, 1) if action is not None else (0xf0, 0)
-            require(active and active[0][0] and active[0][1:] == (volume, mask),
-                    f"wrong routing, volume or mute at first tick: {active}")
+            require(active and active[0][0], "missing output routing at first tick")
+            require(controls[0] == (volume, mask), f"wrong volume or mute before first tick: {controls}")
     finally:
         stop_pyboy(gb)
 

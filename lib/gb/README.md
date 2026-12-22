@@ -114,6 +114,8 @@ When `SOUND_ENGINE_ENABLE_SFX` is defined, the engine also exports:
 - `PlayTrack1SFX`
 - `PlayTrack2SFX`
 - `PlayTrack3SFX`
+- `wSFXTracks`, the four effect tracks in channel order. Setting a track’s
+  `Track_Speed` to `$ff` cancels it without changing the music tracks.
 
 When `SOUND_ENGINE_ENABLE_PATTERN_ROW_CALLBACK` is defined, the engine also
 exports:

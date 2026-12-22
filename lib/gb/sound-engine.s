@@ -67,7 +67,11 @@ SECTION "Sound WRAM", WRAM0, ALIGN[8]
 
 assert (@ & $ff) == 0
 wTracks:
-    ds Track_SIZEOF * NUM_TRACKS
+    ds Track_SIZEOF * NUM_MUSIC_TRACKS
+if def(SOUND_ENGINE_ENABLE_SFX)
+wSFXTracks::
+    ds Track_SIZEOF * NUM_SFX_TRACKS
+endc
 
 SECTION "Sound Engine", ROM0
 

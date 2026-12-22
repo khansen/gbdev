@@ -1082,6 +1082,13 @@ if AUTO_GAP_FRAMES
     cp 2
     jr nz, .restore
     call SilenceSoundOutput
+    ; A gap freezes UpdateSound, including a cursor blip still on CH1.
+    ; Drop it before the very first music tick, even on a silent opening.
+    ld a, $ff
+    ld [wSFXTracks + Track_Speed], a
+    xor a
+    ldh [rNR12], a
+    ldh [hShadowNR12], a
     jr .play
 .restore:
 endc
