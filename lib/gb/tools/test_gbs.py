@@ -1,5 +1,7 @@
 """Build GBS files from just the music sources in isolated directories."""
 
+import ctypes as c
+import os
 import re
 import shutil
 import struct
@@ -8,12 +10,16 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from gbs_audio import LIBRARY, RATE, check, load_gme, play, player, varying
+
 
 LIB = Path(__file__).resolve().parents[1]
 MUSIC = LIB.parents[1] / "music"
 
 
 def copy_song(source, root):
+    if not (root / "libgb").exists():
+        (root / "libgb").symlink_to(LIB, target_is_directory=True)
     dest = root / source.name
     dest.mkdir()
     for pattern in ("Makefile", "main.s", "song.s", "instruments.txt", "*.[xX][mM]"):
@@ -23,8 +29,13 @@ def copy_song(source, root):
 
 
 def make(directory, *args, fail=False):
-    command = ["make", "-s", "SHARED_GB_LIB=" + str(LIB), *args]
-    result = subprocess.run(command, cwd=directory, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    command = ["make", "-s", "SHARED_GB_LIB=../libgb", *args]
+    # A parent Mixcart make may export output paths and command-line overrides.
+    env = os.environ.copy()
+    for key in ("MAKEFLAGS", "MFLAGS", "MAKEOVERRIDES", "GNUMAKEFLAGS", "MAKEFILES",
+                "GBS_OUTPUT", "GBS_TITLE", "GBS_ARTIST", "GBS_COPYRIGHT", "GBS_BUILDER", "GBS_INPUTS"):
+        env.pop(key, None)
+    result = subprocess.run(command, cwd=directory, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if (result.returncode != 0) != fail:
         raise AssertionError(f"{directory.name}: {args}: {result.stdout.decode(errors='replace')}")
 
@@ -58,6 +69,25 @@ class GBSTests(unittest.TestCase):
                 make(directory, "clean")
                 self.assertEqual(initial, {f.name: f.read_bytes() for f in directory.iterdir()})
 
+    @unittest.skipUnless(LIBRARY, "install libgme for playback tests")
+    def test_playback(self):
+        lib = load_gme()
+        buffer = (c.c_short * (2 * RATE))()
+        for src in MUSIC.glob("*/Makefile"):
+            if "$(PROGRAM).gb:" not in src.read_text():
+                continue
+            with self.subTest(project=src.parent.name):
+                directory = copy_song(src.parent, self.root)
+                make(directory, "gbs")
+                path, = directory.glob("*.gbs")
+                with player(lib, path, 1) as handle:
+                    check(lib.gme_start_track(handle, 0))
+                    first = play(lib, handle, buffer)
+                    # A broken PLAY routine can still produce a click on INIT.
+                    self.assertTrue(any(varying(play(lib, handle, buffer)) for _ in range(10)))
+                    check(lib.gme_start_track(handle, 0))
+                    self.assertEqual(play(lib, handle, buffer), first)
+
     def test_rebuild_and_failure(self):
         directory = copy_song(MUSIC / "ice-cap-zone", self.root)
         inc = directory / "song.inc"
@@ -68,7 +98,8 @@ class GBSTests(unittest.TestCase):
         make(directory, "gbs")
         default = path.read_bytes()
         mtime = path.stat().st_mtime_ns
-        make(directory, "-B", "gbs")
+        (directory / "converter").symlink_to(shutil.which("xm2gb"))
+        make(directory, "-B", "gbs", "XM2GB=./converter")
         self.assertEqual(mtime, path.stat().st_mtime_ns)
         title = "Koopa's  Road = (live)"
         make(directory, "gbs", "GBS_TITLE=" + title, "GBS_ARTIST=" + "x" * 32, "GBS_COPYRIGHT=2026")

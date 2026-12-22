@@ -24,6 +24,8 @@ module GBS
   end
 
   def run(*cmd, **options)
+    # Resolve project-relative overrides before entering the private directory.
+    cmd[0] = File.expand_path(cmd.first) if cmd.first.include?("/")
     raise "#{cmd.first} failed" unless system(*cmd, **options)
   end
 

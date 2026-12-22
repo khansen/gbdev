@@ -52,7 +52,9 @@ engine for GBS. Their ROMs still use their historical embedded engines.
 
 Run `python3 lib/gb/tools/test_gbs.py` from the repository root to exercise
 the standalone builds, metadata, rebuilds and failure handling in temporary
-directories.
+directories. With Game Music Emu installed, the same command tests audio
+after startup and repeat initialization. Set `LIBGME` to the shared library
+path if Python cannot locate it.
 
 ## Caller Contract
 

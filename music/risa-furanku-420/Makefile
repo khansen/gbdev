@@ -25,4 +25,6 @@ song.inc: $(SONG_XM) instruments.txt
 clean:
 	rm -f $(PROGRAM).gbs $(PROGRAM).o $(PROGRAM).gb $(PROGRAM).sym
 
+ifneq ($(filter gbs,$(MAKECMDGOALS)),)
 include $(SHARED_GB_LIB)/gbs.mk
+endif
