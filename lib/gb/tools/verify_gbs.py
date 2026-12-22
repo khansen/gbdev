@@ -1,14 +1,13 @@
 """Compare a multi-track GBS against fresh individual builds using libgme."""
 
 import ctypes as c
-import os
 import struct
 import sys
 import tempfile
 from pathlib import Path
 
 from gbs_audio import RATE, check, load_gme, play, player, varying
-from test_gbs import MUSIC, copy_song, make
+from test_gbs import copy_song, make
 
 
 SECONDS = 360  # Longer than the first pass of every current song.
@@ -51,21 +50,26 @@ def banks(path, count):
     return [payload[n:n + BANK].ljust(BANK, b"\0") for n in range(0, len(payload), BANK)]
 
 
-def verify(path, slugs):
+def verify(path, sources):
     lib = load_gme()
-    payloads = banks(path, len(slugs))
-    with tempfile.TemporaryDirectory() as tmp, player(lib, path, len(slugs)) as album:
-        for index, slug in enumerate(slugs):
-            print(f"{index + 1}/{len(slugs)} {slug}", flush=True)
-            directory = copy_song(MUSIC / slug, Path(tmp))
+    payloads = banks(path, len(sources))
+    with tempfile.TemporaryDirectory() as tmp, player(lib, path, len(sources)) as album:
+        for index, source in enumerate(sources):
+            print(f"{index + 1}/{len(sources)} {source}", flush=True)
+            work = Path(tmp) / str(index)
+            work.mkdir()
+            directory = copy_song(source, work)
             make(directory, "gbs")
             single, = directory.glob("*.gbs")
+            # Do not let padding conceal truncation of a zero-valued last byte.
+            if index + 1 == len(sources) and path.stat().st_size != single.stat().st_size + index * BANK:
+                raise RuntimeError(f"{source}: incorrect final bank length")
             if banks(single, 1)[0] != payloads[index]:
-                raise RuntimeError(f"{slug}: song bank differs from standalone")
+                raise RuntimeError(f"{source}: song bank differs from standalone")
             with player(lib, single, 1) as song:
                 compare(lib, album, index, song)
-    print(f"Verified {len(slugs)} banks, {SECONDS} seconds of stereo per song and restarts")
+    print(f"Verified {len(sources)} banks, {SECONDS} seconds of stereo per song and restarts")
 
 
 if __name__ == "__main__":
-    verify(Path(sys.argv[1]), os.environ["GBS_SONGS"].split())
+    verify(Path(sys.argv[1]), [Path(arg) for arg in sys.argv[2:]])

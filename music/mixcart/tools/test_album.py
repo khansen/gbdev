@@ -9,6 +9,7 @@ from pathlib import Path
 PROJECT = Path(__file__).resolve().parents[1]
 LIB = PROJECT.parents[1] / "lib/gb"
 sys.path.insert(0, str(LIB / "tools"))
+from gbs_audio import LIBRARY
 from test_gbs import copy_song, make
 from verify_gbs import banks
 
@@ -47,6 +48,14 @@ class AlbumTest(unittest.TestCase):
             make(album, "gbs", "GBS_SONGS=risa-furanku-420", "RGBLINK=false", fail=True)
             self.assertEqual(path.read_bytes(), old)
             self.assertEqual(list(path.parent.iterdir()), [path])
+
+            manifest = album / "songs.mk"
+            aliased = manifest.read_text().replace("ice-cap-zone", "ice-cap-remix")
+            manifest.write_text(aliased.replace("../ice-cap-remix", "../ice-cap-zone"))
+            (album / "converter").symlink_to(shutil.which("xm2gb"))
+            goal = "verify-gbs" if LIBRARY else "gbs"
+            make(album, goal, "GBS_SONGS=ice-cap-remix", "XM2GB=./converter")
+            self.assertEqual(path.read_bytes(), old)
 
 
 if __name__ == "__main__":

@@ -147,4 +147,4 @@ GBS_SONGS ?= $(SONGS)
 gbs verify-gbs: export GBS_SONGS := $(GBS_SONGS)
 .PHONY: verify-gbs
 verify-gbs: gbs
-	python3 -B $(SHARED_ENGINE_DIR)/tools/verify_gbs.py "$(GBS_OUTPUT)"
+	$(RUBY) $(GBS_BUILDER) --verify "$(GBS_OUTPUT)" $(MANIFEST)
