@@ -237,6 +237,12 @@ to check the initial CH4 noise register and all 256 possible lookup indices.
 The renderer uses bits 5 through 10 of the period, including when the track
 still holds the initial `$7fff` value.
 
+Run `python3 lib/gb/tools/verify_cut.py` with the same dependencies to
+check held and new-note cuts on all four channels. An ECx command starts
+its own counter on tick 0, even after portamento or a previous cut.
+EC0 silences immediately and EC4 leaves ticks 0 through 3 sounding.
+Held arpeggio and vibrato commands keep their phase.
+
 Migrated standalone projects should:
 
 - build successfully
