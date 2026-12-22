@@ -52,9 +52,19 @@ In any of the 26 Game Boy music projects, run `make gbs` with RGBDS,
 in a GBS player. For a batch build, run `./build-all.sh gbs` in `music/`.
 The script skips projects for other platforms.
 
-Each Makefile sets `GBS_TITLE`. Override it, `GBS_ARTIST` (Kent Hansen) or
-`GBS_COPYRIGHT` (empty) on the command line. Each field allows up to 32
-printable ASCII bytes, with a nonblank title. The artist credits the arranger.
+Each Makefile sets `GBS_TITLE`. [credits.json](credits.json) supplies the
+original artists for standalone GBS files and the Mixcart display. Each
+project uses its source directory name as the key. List the full names in
+`credits` and supply a shorter `artist` byline if they exceed 32 bytes when
+joined with a comma and space. The builder appends ` / arr. Kent Hansen`
+or ` / arr. K.Hansen` when it fits. Unregistered standalone projects retain
+the default Kent Hansen credit.
+
+Override `GBS_TITLE`, `GBS_ARTIST` or `GBS_COPYRIGHT` on the command line.
+Each field allows up to 32 printable ASCII bytes. The title must be nonblank.
+An explicit `GBS_ARTIST` replaces the whole byline, including the arrangement
+credit. Copyright defaults to empty.
+
 The GBS recipe rebuilds in a private directory and replaces its output only
 when the bytes change. A normal `make` still builds the ROM. `make clean`
 also removes the GBS.

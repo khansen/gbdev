@@ -2,6 +2,7 @@
 
 require "fileutils"
 require "tmpdir"
+require_relative "credits"
 
 module GBS
   LIB = File.expand_path("..", __dir__)
@@ -12,9 +13,9 @@ module GBS
 
   module_function
 
-  def metadata
+  def metadata(songs)
     %w[GBS_TITLE GBS_ARTIST GBS_COPYRIGHT].map do |key|
-      value = ENV.fetch(key, "").b
+      value = ENV.fetch(key) { key == "GBS_ARTIST" ? Credits.gbs_artist(songs) : "" }.b
       raise "GBS_TITLE cannot be blank" if key == "GBS_TITLE" && value.strip.empty?
       unless value.bytesize <= 32 && value.match?(/\A[ -~]*\z/)
         raise "#{key} must contain at most 32 printable ASCII characters"
@@ -72,7 +73,7 @@ module GBS
     # Common GBS players mask bank writes to five bits.
     raise "expected 1..31 songs" unless songs.size.between?(1, 31)
 
-    fields = metadata
+    fields = metadata(songs)
     parent = File.dirname(output)
     FileUtils.mkdir_p(parent)
     Dir.mktmpdir(".gbs-", parent) do |dir|
