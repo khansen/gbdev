@@ -203,6 +203,11 @@ coherent pass, and remove redundant compensation points where possible.
 
 ## Verification
 
+Run `python3 lib/gb/tools/verify_noise.py` with RGBDS and PyBoy installed
+to check the initial CH4 noise register and all 256 possible lookup indices.
+The renderer uses bits 5 through 10 of the period, including when the track
+still holds the initial `$7fff` value.
+
 Migrated standalone projects should:
 
 - build successfully
