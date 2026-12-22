@@ -6,10 +6,14 @@ GENERATED_DIR := $(BUILD_DIR)/generated
 VENV := $(BUILD_DIR)/venv
 MANIFEST := songs.mk
 SONGS_PER_PAGE ?= 12
+AUTO_GAP_FRAMES ?= 0
+TRIM_QUIET_TAILS ?= 1
+export AUTO_GAP_FRAMES TRIM_QUIET_TAILS
 SHARED_ENGINE_DIR := ../../lib/gb
 VERIFY_BUILD_DIR := $(BUILD_DIR)/verify-paging
 VERIFY_ROM := $(VERIFY_BUILD_DIR)/$(PROGRAM).gb
 VERIFY_SYM := $(VERIFY_BUILD_DIR)/$(PROGRAM).sym
+VERIFY_GAP_DIR := $(BUILD_DIR)/verify-gap
 VERIFY_AUTO_BUILD_DIR := $(BUILD_DIR)/verify-auto
 VERIFY_AUTO_ROM := $(VERIFY_AUTO_BUILD_DIR)/$(PROGRAM).gb
 VERIFY_AUTO_SYM := $(VERIFY_AUTO_BUILD_DIR)/$(PROGRAM).sym
@@ -172,10 +176,12 @@ verify: $(ROM) verify-env
 	@$(MAKE) $(VERIFY_PLAYLIST) BUILD_DIR=$(VERIFY_BUILD_DIR) SONGS_PER_PAGE=1 $(VERIFY_ROM)
 	@$(VENV)/bin/python tools/verify_playback.py $(VERIFY_ROM) --sym $(VERIFY_SYM) \
 		--expect-songs-per-page=1 --require-page-turn
-	@$(MAKE) $(VERIFY_PLAYLIST) BUILD_DIR=$(VERIFY_AUTO_BUILD_DIR) SONG_DURATION_TICKS_OVERRIDE=61 \
+	@$(MAKE) $(VERIFY_PLAYLIST) BUILD_DIR=$(VERIFY_AUTO_BUILD_DIR) AUTO_GAP_FRAMES=0 SONG_DURATION_TICKS_OVERRIDE=61 \
 		$(VERIFY_AUTO_ROM)
 	@$(VENV)/bin/python tools/verify_playback.py $(VERIFY_AUTO_ROM) \
 		--sym $(VERIFY_AUTO_SYM) --require-auto-advance
+	@$(MAKE) $(VERIFY_PLAYLIST) BUILD_DIR=$(VERIFY_GAP_DIR) AUTO_GAP_FRAMES=30 $(VERIFY_GAP_DIR)/$(PROGRAM).gb
+	@$(VENV)/bin/python tools/verify_gaps.py $(VERIFY_GAP_DIR)/$(PROGRAM).gb 30
 
 verify-durations: $(ROM) verify-env
 	@$(VENV)/bin/python tools/verify_durations.py $(ROM)

@@ -135,7 +135,10 @@ hCurrentMenuPage: db
 hMenuPageFirstSong: db
 hCurrentPauseMenuItem: db
 hActiveSongBank: db
-hPlaybackActive: db
+hPlaybackActive: db ; 0 = off, 1 = playing, 2 = awaiting first post-gap render
+if AUTO_GAP_FRAMES
+hAutoGap: db
+endc
 hSelectedSongDuration: dw
 hAutoAdvanceFrames: dw
 hSelectedSongPtr: dw
@@ -499,6 +502,15 @@ MainFunc_SinglesMenu:
     ret
 
 MainFunc_Play:
+if AUTO_GAP_FRAMES
+    ld hl, hAutoGap
+    ld a, [hl]
+    or a
+    jr z, .active
+    dec [hl]
+    jr .input ; keep controls and visuals live without counting a music tick
+.active:
+endc
     ; UpdateSound just ran. Count exactly this tick, including the one on
     ; which Start is pressed. Setup and paused frames never enter here.
     ldh a, [hPlaybackMode]
@@ -551,11 +563,33 @@ UpdateSoundFrame:
     ldh a, [hPlaybackActive]
     or a
     jr z, .menu_sfx
+if AUTO_GAP_FRAMES
+    ldh a, [hMainState]
+    cp MAIN_STATE_PLAY
+    jr nz, .render ; paused menu SFX still run
+    ldh a, [hAutoGap]
+    or a
+    ret nz
+.render:
+endc
     ; Song data lives in the active ROMX bank. Restore that bank every frame
     ; before the shared engine follows its cached song-data pointers.
     ldh a, [hActiveSongBank]
     call SwitchRomBank
     call UpdateSound
+if AUTO_GAP_FRAMES
+    ; Route the first freshly rendered tick, including any pan commands.
+    ldh a, [hPlaybackActive]
+    cp 2
+    jr nz, .done
+    ldh a, [hMainState]
+    cp MAIN_STATE_PLAY
+    jr nz, .done
+    ld a, 1
+    ldh [hPlaybackActive], a
+    call RestoreSoundOutput
+.done:
+endc
     jp UpdateMenuSfxOutput
 .menu_sfx:
     ldh a, [hMenuSfxFrames]
@@ -579,7 +613,14 @@ UpdateMenuSfxOutput:
 AutoAdvance:
     call CallSelectedVisualizerTeardown
     call SelectNextPlaybackSong
+if AUTO_GAP_FRAMES
+    call StartCurrentSong
+    ld a, AUTO_GAP_FRAMES
+    ldh [hAutoGap], a
+    ret
+else
     jp StartCurrentSong
+endc
 
 SelectNextPlaybackSong:
     ldh a, [hPlaybackMode]
@@ -1036,7 +1077,16 @@ ResumeCurrentSong:
     ld a, [hli]
     or [hl]
     jp z, AutoAdvance
+if AUTO_GAP_FRAMES
+    ldh a, [hPlaybackActive]
+    cp 2
+    jr nz, .restore
+    call SilenceSoundOutput
+    jr .play
+.restore:
+endc
     call RestoreSoundOutput
+.play:
     ld a, MAIN_STATE_PLAY
     ldh [hMainState], a
     ret
@@ -1080,6 +1130,9 @@ StartCurrentSong:
     ; Do not run the old song again while setting up its replacement.
     xor a
     ldh [hPlaybackActive], a
+if AUTO_GAP_FRAMES
+    ldh [hAutoGap], a ; initial play, restart and manual changes have no gap
+endc
     call StopMenuChangeSfx
     call HideWindow
     call TurnOffLCD
@@ -1185,7 +1238,17 @@ StartLoadedSong:
     ldh a, [hSelectedSongDuration+1]
     ldh [hAutoAdvanceFrames+1], a
 
+if AUTO_GAP_FRAMES
+    ldh a, [hAutoGap]
+    or a
+    jr z, .immediate
+    call SilenceSoundOutput
+    ld a, 2
+    jr .set_active
+.immediate:
+endc
     ld a, 1
+.set_active:
     ldh [hPlaybackActive], a
     ret
 

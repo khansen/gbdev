@@ -1,3 +1,5 @@
+# Optional <slug>_QUIET_TAIL pairs specify the audited full first pass and
+# trailing quiet ticks. Recheck against audio before changing either number.
 # Album and Singles order. Keep this in SNOWBRO NNN chronological order.
 SONGS := super-mario-land ribbon eh-eh-nothing-else-i-can-say \
 	save-your-tears cyndi-lauper-medley a-few-knights-in-gerudo-valley \
@@ -15,6 +17,7 @@ super-mario-land_SONG_ASM := song.s
 super-mario-land_MAIN_ASM := main.s
 super-mario-land_PREFIX := super_mario_land
 super-mario-land_BANK := 1
+super-mario-land_QUIET_TAIL := 11898 140
 super-mario-land_TITLE := SUPER MARIO LAND
 
 ribbon_SOURCE := ../ribbon
@@ -24,6 +27,7 @@ ribbon_SONG_ASM := song.s
 ribbon_MAIN_ASM := main.s
 ribbon_PREFIX := ribbon
 ribbon_BANK := 2
+ribbon_QUIET_TAIL := 9520 124
 ribbon_TITLE := SAVE YOUR KISSES
 
 file-select_SOURCE := ../file-select
@@ -33,6 +37,7 @@ file-select_SONG_ASM := song.s
 file-select_MAIN_ASM := main.s
 file-select_PREFIX := file_select
 file-select_BANK := 3
+file-select_QUIET_TAIL := 9120 211
 file-select_TITLE := FILE SELECT
 # File Select's ch2 change rate is phase-sensitive with the compilation's
 # buffered Play Mode UI updates; the longer window keeps the aggregate stable.
@@ -45,6 +50,7 @@ green-hill-zone_SONG_ASM := song.s
 green-hill-zone_MAIN_ASM := main.s
 green-hill-zone_PREFIX := green_hill_zone
 green-hill-zone_BANK := 4
+green-hill-zone_QUIET_TAIL := 13560 192
 green-hill-zone_TITLE := GREEN HILL ZONE
 # Green Hill needs a longer aggregate window because ROM-level VBlank timing
 # changes the sampled ch2 change rate over shorter windows.
@@ -69,6 +75,7 @@ save-your-tears_SONG_ASM := song.s
 save-your-tears_MAIN_ASM := main.s
 save-your-tears_PREFIX := save_your_tears
 save-your-tears_BANK := 6
+save-your-tears_QUIET_TAIL := 14784 252
 save-your-tears_TITLE := SAVE YOUR TEARS
 
 take-on-me_SOURCE := ../take-on-me
@@ -78,6 +85,7 @@ take-on-me_SONG_ASM := song.s
 take-on-me_MAIN_ASM := main.s
 take-on-me_PREFIX := take_on_me
 take-on-me_BANK := 7
+take-on-me_QUIET_TAIL := 13699 84
 take-on-me_TITLE := TAKE ON ME
 
 a-few-knights-in-gerudo-valley_SOURCE := ../a-few-knights-in-gerudo-valley
@@ -87,6 +95,7 @@ a-few-knights-in-gerudo-valley_SONG_ASM := song.s
 a-few-knights-in-gerudo-valley_MAIN_ASM := main.s
 a-few-knights-in-gerudo-valley_PREFIX := a_few_knights_in_gerudo_valley
 a-few-knights-in-gerudo-valley_BANK := 8
+a-few-knights-in-gerudo-valley_QUIET_TAIL := 19947 232
 a-few-knights-in-gerudo-valley_TITLE := A FEW KNIGHTS
 
 bob-omb-battlefield_SOURCE := ../bob-omb-battlefield
@@ -96,6 +105,7 @@ bob-omb-battlefield_SONG_ASM := song.s
 bob-omb-battlefield_MAIN_ASM := main.s
 bob-omb-battlefield_PREFIX := bob_omb_battlefield
 bob-omb-battlefield_BANK := 9
+bob-omb-battlefield_QUIET_TAIL := 9728 130
 bob-omb-battlefield_TITLE := BOB-OMB BATTLE
 
 bubble-bop_SOURCE := ../bubble-bop
@@ -105,6 +115,7 @@ bubble-bop_SONG_ASM := song.s
 bubble-bop_MAIN_ASM := main.s
 bubble-bop_PREFIX := bubble_bop
 bubble-bop_BANK := 10
+bubble-bop_QUIET_TAIL := 8920 125
 bubble-bop_TITLE := BUBBLE BOP
 # Bubble Bop's standalone uses custom object/scrolling visualization while the
 # compilation uses the generic indicator, so ch1 register-change sampling is
@@ -118,6 +129,7 @@ cyndi-lauper-medley_SONG_ASM := song.s
 cyndi-lauper-medley_MAIN_ASM := main.s
 cyndi-lauper-medley_PREFIX := cyndi_lauper_medley
 cyndi-lauper-medley_BANK := 11
+cyndi-lauper-medley_QUIET_TAIL := 20180 195
 cyndi-lauper-medley_TITLE := CYNDI MEDLEY
 
 dire-dire-docks_SOURCE := ../dire-dire-docks
@@ -136,6 +148,7 @@ eh-eh-nothing-else-i-can-say_SONG_ASM := song.s
 eh-eh-nothing-else-i-can-say_MAIN_ASM := main.s
 eh-eh-nothing-else-i-can-say_PREFIX := eh_eh_nothing_else_i_can_say
 eh-eh-nothing-else-i-can-say_BANK := 13
+eh-eh-nothing-else-i-can-say_QUIET_TAIL := 8960 116
 eh-eh-nothing-else-i-can-say_TITLE := EH EH NOTHING
 
 its-8bit-time_SOURCE := ../its-8bit-time
@@ -145,6 +158,7 @@ its-8bit-time_SONG_ASM := song.s
 its-8bit-time_MAIN_ASM := main.s
 its-8bit-time_PREFIX := its_8bit_time
 its-8bit-time_BANK := 14
+its-8bit-time_QUIET_TAIL := 9200 78
 its-8bit-time_TITLE := IT'S 8-BIT TIME
 
 koopas-road_SOURCE := ../koopas-road
@@ -154,6 +168,7 @@ koopas-road_SONG_ASM := song.s
 koopas-road_MAIN_ASM := main.s
 koopas-road_PREFIX := koopas_road
 koopas-road_BANK := 15
+koopas-road_QUIET_TAIL := 9832 112
 koopas-road_TITLE := KOOPAS ROAD
 koopas-road_DIFF_ARGS := --diff-frames 3600
 
@@ -164,6 +179,7 @@ live-and-learn_SONG_ASM := song.s
 live-and-learn_MAIN_ASM := main.s
 live-and-learn_PREFIX := live_and_learn
 live-and-learn_BANK := 16
+live-and-learn_QUIET_TAIL := 16992 174
 live-and-learn_TITLE := LIVE AND LEARN
 
 rain-man_SOURCE := ../rain-man
@@ -173,6 +189,7 @@ rain-man_SONG_ASM := song.s
 rain-man_MAIN_ASM := main.s
 rain-man_PREFIX := rain_man
 rain-man_BANK := 17
+rain-man_QUIET_TAIL := 11952 72
 rain-man_TITLE := RAIN MAN
 rain-man_DIFF_ARGS := --diff-frames 3600
 
@@ -183,6 +200,7 @@ rockin-around-the-christmas-tree_SONG_ASM := song.s
 rockin-around-the-christmas-tree_MAIN_ASM := main.s
 rockin-around-the-christmas-tree_PREFIX := rockin_around_the_christmas_tree
 rockin-around-the-christmas-tree_BANK := 18
+rockin-around-the-christmas-tree_QUIET_TAIL := 12104 126
 rockin-around-the-christmas-tree_TITLE := ROCKIN' AROUND
 
 severance_SOURCE := ../severance
@@ -192,6 +210,7 @@ severance_SONG_ASM := song.s
 severance_MAIN_ASM := main.s
 severance_PREFIX := severance
 severance_BANK := 19
+severance_QUIET_TAIL := 10024 105
 severance_TITLE := SEVERANCE
 
 smooth-criminal_SOURCE := ../smooth-criminal
@@ -201,6 +220,7 @@ smooth-criminal_SONG_ASM := song.s
 smooth-criminal_MAIN_ASM := main.s
 smooth-criminal_PREFIX := smooth_criminal
 smooth-criminal_BANK := 20
+smooth-criminal_QUIET_TAIL := 14840 322
 smooth-criminal_TITLE := SMOOTH CRIMINAL
 smooth-criminal_DIFF_ARGS := --diff-frames 3600 --diff-count-tolerance 18
 
@@ -211,6 +231,7 @@ super-mario-64-staff-roll_SONG_ASM := song.s
 super-mario-64-staff-roll_MAIN_ASM := main.s
 super-mario-64-staff-roll_PREFIX := super_mario_64_staff_roll
 super-mario-64-staff-roll_BANK := 21
+super-mario-64-staff-roll_QUIET_TAIL := 13964 108
 super-mario-64-staff-roll_TITLE := SM64 STAFF ROLL
 
 there-must-be-an-angel_SOURCE := ../there-must-be-an-angel
@@ -220,6 +241,7 @@ there-must-be-an-angel_SONG_ASM := song.s
 there-must-be-an-angel_MAIN_ASM := main.s
 there-must-be-an-angel_PREFIX := there_must_be_an_angel
 there-must-be-an-angel_BANK := 22
+there-must-be-an-angel_QUIET_TAIL := 12262 238
 there-must-be-an-angel_TITLE := MUST BE AN ANGEL
 
 welcome-to-paradise_SOURCE := ../welcome-to-paradise
@@ -229,6 +251,7 @@ welcome-to-paradise_SONG_ASM := song.s
 welcome-to-paradise_MAIN_ASM := main.s
 welcome-to-paradise_PREFIX := welcome_to_paradise
 welcome-to-paradise_BANK := 23
+welcome-to-paradise_QUIET_TAIL := 13360 99
 welcome-to-paradise_TITLE := WELCOME PARADISE
 welcome-to-paradise_DIFF_ARGS := --diff-frames 3600 --diff-count-tolerance 22
 
@@ -239,6 +262,7 @@ what-im-made-of_SONG_ASM := song.s
 what-im-made-of_MAIN_ASM := main.s
 what-im-made-of_PREFIX := what_im_made_of
 what-im-made-of_BANK := 24
+what-im-made-of_QUIET_TAIL := 13400 135
 what-im-made-of_TITLE := WHAT I'M MADE OF
 
 risa-furanku-420_SOURCE := ../risa-furanku-420
