@@ -178,6 +178,7 @@ def require_symbol(symbols: dict[str, int], name: str) -> int:
 def check_header(rom_path: Path) -> None:
     data = rom_path.read_bytes()
     require(len(data) > 0x149, f"ROM is too small: {rom_path}")
+    require(data[0x134:0x143].rstrip(b"\x00") == b"MIXCART", "expected MIXCART ROM title")
     cart_type = data[0x147]
     rom_size = data[0x148]
     ram_size = data[0x149]
