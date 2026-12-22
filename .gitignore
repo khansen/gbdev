@@ -12,3 +12,5 @@
 
 /build/verify-sound-engine-flags/
 /lib/gb/tools/__pycache__/
+/music/*/.*.o.delay
+/music/*/.*.gb.delay

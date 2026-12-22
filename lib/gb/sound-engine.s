@@ -56,6 +56,9 @@ hShadowAUDTERM: db
 hPendingAUDTERM: db
 endc
 hSoundStatus: db
+if def(ROM_START_DELAY)
+hRomStartDelay: db
+endc
 if def(SOUND_ENGINE_ENABLE_PREROLL)
 hSoundPrerollRowsRemaining: db
 endc
@@ -72,6 +75,10 @@ SECTION "Sound Engine", ROM0
 
 ; HL = pointer to song
 StartSong:
+if def(ROM_START_DELAY)
+    ld a, ROM_START_DELAY
+    ldh [hRomStartDelay], a
+endc
     ld b, NUM_MUSIC_TRACKS
     ld de, wTracks + Track_Order_Pos
     .music_track_loop:
@@ -316,6 +323,15 @@ PlayTrack3SFX:
 endc
 
 UpdateSound:
+if def(ROM_START_DELAY)
+    ldh a, [hRomStartDelay]
+    or a
+    jr z, .ready
+    dec a
+    ldh [hRomStartDelay], a
+    ret
+.ready:
+endc
 ;    call UpdateSampleData
     ld b, 0 ; track index
     ld hl, wTracks; + Track_SIZEOF

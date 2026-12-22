@@ -27,6 +27,23 @@ sound-engine.o: $(SHARED_GB_LIB)/sound-engine.s $(SHARED_GB_LIB)/sound-engine.in
 `hardware.inc` must be available on the include path. The engine references the
 project's hardware register symbols from that file.
 
+## Standalone startup delay
+
+The 26 music demos wait 30 sound updates (about half a second) after
+`StartSong`. The display and controls keep running. The wait happens
+once at startup and never at an order loop. Authored rests still play.
+
+```sh
+make -C music/ice-cap-zone ROM_START_DELAY=0
+make -C music/ice-cap-zone ROM_START_DELAY=60
+```
+
+Use unpadded decimal frames from 0 through 255. Zero omits the wait code
+and its one byte of HRAM. A normal `make` restores the default. Only demo
+ROM builds include `rom-start.mk`. Mixcart and GBS start immediately.
+Run `python3 lib/gb/tools/test_rom_delay.py` with PyBoy to check both
+assembler families in temporary builds.
+
 ## GBS builds
 
 In any of the 26 Game Boy music projects, run `make gbs` with RGBDS,
