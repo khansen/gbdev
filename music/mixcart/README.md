@@ -21,6 +21,8 @@ make size-report
 make duration-report
 make verify
 make verify-diff
+make gbs
+make verify-gbs
 make clean
 ```
 
@@ -32,6 +34,33 @@ under `build/` for paging and short-duration auto-advance coverage.
 `make verify-diff` is slower. It builds temporary standalone ROMs from tracked
 source files and compares their audio behavior against the matching compilation
 songs.
+
+## Build a multi-track GBS
+
+Run `make gbs` to create `build/Mixcart.gbs` with all 25 tracks in the
+order listed in [songs.mk](songs.mk). A GBS player selects tracks and
+controls how long they loop. The cartridge's menu, automatic transitions
+and duration settings are separate.
+
+For a shorter GBS, use the project names in the desired order.
+
+```sh
+make gbs SONGS='ice-cap-zone live-and-learn risa-furanku-420' GBS_TITLE='My Mixcart'
+```
+
+The list must contain 1–31 distinct names from the manifest. The builder
+assigns one consecutive bank per song. The limit keeps bank numbers within
+the five bits supported by Game Music Emu. This playlist override applies
+to the GBS targets. To restore the full file, run `make gbs` again.
+[Metadata settings](../../lib/gb/README.md#gbs-builds) also apply here.
+GBS v1 has one title for the file. The tracks are selected by number.
+
+Run `make verify-gbs` with the same settings to build and check the file.
+It requires Python 3 and the Game Music Emu shared library (set `LIBGME`
+to its path if needed). It compares each song bank against a fresh standalone
+build, checks six minutes of stereo playback per track and tests restarting.
+For playlist and build failure tests without the player library, run
+`python3 -B tools/test_album.py`.
 
 ## Controls
 
