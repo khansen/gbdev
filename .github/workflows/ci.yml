@@ -4,6 +4,7 @@ on:
   push:
     branches: [master]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,24 +16,28 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          repository: gbdev/rgbds
-          ref: f7b8207322aa9e3714ef0d98d01989f320103026 # v1.0.4
-          path: build/rgbds
-      - name: Build RGBDS assembler and linker
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+        with:
+          python-version: '3.13'
+      - name: Install music build and playback dependencies
         run: |
           if [ "$RUNNER_OS" = macOS ]; then
             brew install bison
-            export PATH="$(brew --prefix bison)/bin:$PATH"
+            echo "$(brew --prefix bison)/bin" >> "$GITHUB_PATH"
           else
             sudo apt-get update
-            sudo apt-get install -y bison
+            sudo apt-get install -y bison cmake ruby zlib1g-dev
           fi
-          make -C build/rgbds -j 2 CXXFLAGS="-O2 -DNDEBUG" rgbasm rgblink
-          echo "$PWD/build/rgbds" >> "$GITHUB_PATH"
+          python3 -m venv "$RUNNER_TEMP/gb-python"
+          "$RUNNER_TEMP/gb-python/bin/python" -m pip install --only-binary=:all: pyboy==2.9.1 numpy==2.5.5
+          echo "$RUNNER_TEMP/gb-python/bin" >> "$GITHUB_PATH"
+      - name: Build RGBDS, xm2gb, WLA-DX and Game Music Emu
+        run: scripts/ci/build-music-tools.sh
       - name: Verify sound engine and cue conversion
         run: |
           make test CFLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Wconversion -Werror"
@@ -43,3 +48,5 @@ jobs:
         run: |
           make -B test-cues CFLAGS="-std=c11 -O1 -g -fsanitize=address,undefined" \
                             LFLAGS="-fsanitize=address,undefined"
+      - name: Verify Game Boy demos, GBS playback and Mixcart editions
+        run: scripts/ci/check-music.sh
