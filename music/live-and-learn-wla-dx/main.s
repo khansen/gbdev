@@ -151,6 +151,9 @@ hShadowNR42: db
 ; bits 4..0: whether channel is muted (1=yes)
 ; bit 5: paused (1=yes)
 hSoundStatus: db
+.IFDEF ROM_START_DELAY
+hRomStartDelay: db
+.ENDIF
 
 ; --- End Sound engine
 
@@ -635,6 +638,10 @@ EndDrawSprites:
 
 ; HL = pointer to song
 StartSong:
+.IFDEF ROM_START_DELAY
+    ld a, ROM_START_DELAY
+    ldh [<hRomStartDelay], a
+.ENDIF
     ld b, NUM_TRACKS
     ld de, wTracks + Track.Order_Pos
     @loop:
@@ -725,6 +732,15 @@ StartSong:
 .define CUT_EFFECT 7
 
 UpdateSound:
+.IFDEF ROM_START_DELAY
+    ldh a, [<hRomStartDelay]
+    or a
+    jr z, @ready
+    dec a
+    ldh [<hRomStartDelay], a
+    ret
+@ready:
+.ENDIF
 ;    call UpdateSampleData
     ld b, 0 ; track index
     ld hl, wTracks; + SIZEOF

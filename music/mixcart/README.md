@@ -137,12 +137,34 @@ and B cancel/back actions, do not play a sound effect.
 
 ## Song timing
 
-Album and Shuffle play one complete pass of each song. Singles loops until
-you change songs. The build calculates the first loop point from the same
-converted patterns and speed changes used by the ROM. Changes to an XM
-automatically update the catalog on the next build.
+Singles loops the complete arrangement. Album and Shuffle normally play
+one pass, shortening only the long quiet endings checked in `songs.mk`.
+The 22 measured endings retain 37 ticks after the last active channel,
+allowing up to seven ticks for the output to settle and another 30
+(about half a second) of quiet. Dire, Dire Docks, Ice Cap Zone and Risa
+Furanku 420 retain their full endings. No opening notes or rests change.
 
-`make duration-report` shows the length of each selected song in sound
+```sh
+make AUTO_GAP_FRAMES=30
+make TRIM_QUIET_TAILS=0
+make TRIM_QUIET_TAILS=0 AUTO_GAP_FRAMES=60
+```
+
+`AUTO_GAP_FRAMES` adds 0 to 255 frames (unpadded decimal, default 0)
+after each automatic change, including wraparound. It adds to any quiet
+time in the music and screen setup. Volume and mutes remain responsive.
+Pause freezes the gap. Manual starts, restarts and skips play immediately.
+`TRIM_QUIET_TAILS=0` restores every full pass. Both options also work with
+a custom playlist. Neither setting changes GBS or standalone playback.
+
+The build derives the first loop point from the converted patterns and
+speed changes. Each optional `_QUIET_TAIL` line gives the verified pass
+length and number of quiet ticks at its end. If the length changes the
+build stops. Recheck the audio and channel levels after arrangement or
+instrument edits, even when the duration stays the same. Remove the pair
+to keep the full ending until it has been checked again.
+
+`make duration-report` shows the full and automatic lengths of each song in sound
 engine ticks, the first loop point on each channel and approximate seconds
 at the Game Boy refresh rate (about 59.73 Hz). Totals exclude pauses and
 screen changes. All active channels must agree on a loop point between
@@ -153,10 +175,13 @@ If you press Start on the last tick, Resume advances to the next song.
 
 `make verify-durations` plays the entire Album through wraparound in PyBoy.
 It counts calls to the sound engine and checks that no song restarts early.
-A second run holds the counter for one extra update per song in emulator
-memory. Each active channel must enter its loop on that exact update.
+A second run restores the skipped tail in emulator memory and checks
+that every active channel enters its loop exactly one tick after the full
+pass. It also checks the measured trailing channel levels. Both runs count
+the gap frames separately and require silent routing throughout each wait.
 Use the same `SONGS` or `PLAYLIST` option as for the build to test a subset.
 
-The short test cartridge in `make verify` uses
+A separate 30-frame fixture in `make verify` checks gap controls, manual
+changes and pause in Album and Shuffle. The short auto-advance fixture uses
 `SONG_DURATION_TICKS_OVERRIDE=61` to exercise transitions quickly. Omit
 this test override for listening and for `make verify-durations`.

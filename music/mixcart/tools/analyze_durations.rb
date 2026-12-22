@@ -33,6 +33,38 @@ Result = Struct.new(
   keyword_init: true
 )
 
+# Reserve half a second after up to seven ticks of measured DAC settling.
+# Only allow cuts that have been checked against audio on both GB models.
+module AutoTiming
+  module_function
+
+  def setting(name, default, max)
+    value = ENV.fetch(name, default.to_s)
+    unless value.match?(/\A(?:0|[1-9][0-9]{0,2})\z/) && value.to_i <= max
+      abort "#{name} must be an unpadded decimal integer from 0 to #{max}"
+    end
+    value.to_i
+  end
+
+  def gap
+    setting("AUTO_GAP_FRAMES", 0, 255)
+  end
+
+  def timing(result)
+    song = result.song
+    full = result.frames
+    tail = 0
+    if setting("TRIM_QUIET_TAILS", 1, 1) == 1 && song.quiet_tail
+      expected, quiet, extra = song.quiet_tail.split
+      unless expected == full.to_s && !extra && quiet&.match?(/\A[1-9]\d*\z/) && quiet.to_i.between?(61, full - 1)
+        abort "#{song.slug}: recheck QUIET_TAIL against the #{full}-tick pass or use TRIM_QUIET_TAILS=0"
+      end
+      tail = quiet.to_i
+    end
+    { full: full, quiet: tail, play: tail.zero? ? full : full - tail + 37 }
+  end
+end
+
 class AsmData
   attr_reader :path
 
@@ -331,19 +363,31 @@ class DurationAnalyzer
 end
 
 if $PROGRAM_NAME == __FILE__
-  abort "usage: #{$PROGRAM_NAME} <songs.mk> <generated-dir>" unless ARGV.length == 2
+  json = ARGV.delete("--json")
+  abort "usage: #{$PROGRAM_NAME} <songs.mk> <generated-dir> [--json]" unless ARGV.length == 2
 
   manifest_path, generated_dir = ARGV
   results = CatalogLib.rom_songs(manifest_path).map do |song|
     DurationAnalyzer.new(song, generated_dir).analyze
   end
 
-  puts "slug                                       ticks  seconds  channel loop ticks      speed changes"
-  results.each do |result|
+  timings = results.map { |result| AutoTiming.timing(result) }
+  gap = AutoTiming.gap
+  if json
+    require "json"
+    puts JSON.generate(songs: timings, gap: gap)
+    exit
+  end
+
+  puts "slug                                        full    auto  auto (s)  channel loop ticks      speed changes"
+  results.zip(timings).each do |result, timing|
     tracks = result.track_frames.map { |n| n || "-" }.join("/")
-    printf("%-40s %7d  %7.2f  %-23s %12d\n", result.song.slug, result.frames,
-           result.frames / TICKS_PER_SECOND, tracks, result.speed_changes.length)
+    printf("%-40s %7d %7d  %8.2f  %-23s %12d\n", result.song.slug, result.frames, timing[:play],
+           timing[:play] / TICKS_PER_SECOND, tracks, result.speed_changes.length)
   end
   ticks = results.sum(&:frames)
-  printf("Total music: %d ticks (%.2f s)\n", ticks, ticks / TICKS_PER_SECOND)
+  auto = timings.sum { |t| t[:play] }
+  printf("Full passes: %d ticks (%.2f s)\n", ticks, ticks / TICKS_PER_SECOND)
+  printf("Album/Shuffle: %d ticks (%.2f s) plus %d extra frames per transition\n",
+         auto, auto / TICKS_PER_SECOND, gap)
 end

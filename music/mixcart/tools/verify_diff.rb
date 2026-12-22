@@ -134,7 +134,7 @@ begin
 
     puts "== #{song.slug} =="
     copy_source_tree(repo_root, tracked_files, source_dir, verify_source_dir)
-    run("make", "-B", "-C", verify_source_dir.to_s, "SHARED_GB_LIB=#{shared_gb_lib}")
+    run("make", "-B", "-C", verify_source_dir.to_s, "SHARED_GB_LIB=#{shared_gb_lib}", "ROM_START_DELAY=0")
 
     after = digest_tracked_files(repo_root, tracked_files)
     modified = changed_files(before, after)

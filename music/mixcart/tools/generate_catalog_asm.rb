@@ -34,12 +34,13 @@ durations = songs.map do |song|
     exit 1
   end
 
-  measured = DurationAnalyzer.new(song, File.dirname(output_path)).analyze.frames
-  duration_override || measured
+  result = DurationAnalyzer.new(song, File.dirname(output_path)).analyze
+  duration_override || AutoTiming.timing(result)[:play]
 end
 
 lines = []
 lines << "; Generated from #{manifest_path}; do not edit."
+lines << "def AUTO_GAP_FRAMES equ #{AutoTiming.gap}"
 lines << "def SONG_COUNT equ #{songs.length}"
 lines << "def SONG_CATALOG_ENTRY_SIZE equ 14"
 lines << "def SONGS_PER_PAGE equ #{songs_per_page}"

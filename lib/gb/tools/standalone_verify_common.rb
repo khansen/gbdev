@@ -122,7 +122,8 @@ module StandaloneVerifyCommon
   def build_project(project_dir, shared_gb_lib: nil)
     makefile = project_dir + "Makefile"
     program = parse_program_name(makefile)
-    args = ["make", "-B", "-C", project_dir.to_s]
+    # Align the first tick even when the reference predates the demo wait.
+    args = ["make", "-B", "-C", project_dir.to_s, "ROM_START_DELAY=0"]
     args << "SHARED_GB_LIB=#{shared_gb_lib}" if shared_gb_lib
     run(*args)
 

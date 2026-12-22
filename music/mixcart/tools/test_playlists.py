@@ -21,7 +21,8 @@ class PlaylistTest(unittest.TestCase):
         self.rom = self.project / "build/Mixcart.gb"
         self.playlist = self.root / "today's songs.txt"
         self.env = os.environ.copy()
-        for key in ("MAKEFLAGS", "MFLAGS", "MAKEOVERRIDES", "GNUMAKEFLAGS", "GBS_SONGS"):
+        for key in ("MAKEFLAGS", "MFLAGS", "MAKEOVERRIDES", "GNUMAKEFLAGS", "GBS_SONGS",
+                    "AUTO_GAP_FRAMES", "TRIM_QUIET_TAILS"):
             self.env.pop(key, None)
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
 
@@ -54,6 +55,32 @@ class PlaylistTest(unittest.TestCase):
         start, end = symbols["SongCatalog"], symbols["SongCatalogEnd"]
         self.assertEqual((end - start) % 14, 0)
         return [struct.unpack_from("<BH", data, offset) for offset in range(start, end, 14)]
+
+    def test_automatic_timing(self):
+        self.copy_sources("music/ribbon", "music/ice-cap-zone")
+        option = "SONGS=ice-cap-zone ribbon"
+        self.make(option)
+        trimmed = self.rom.read_bytes()
+        self.assertEqual(self.catalog(), [(5, 7488), (2, 9520 - 124 + 37)])
+        for gap in (1, 30, 255):
+            self.make(option, f"AUTO_GAP_FRAMES={gap}")
+            self.assertNotEqual(self.rom.read_bytes(), trimmed)
+            self.assertEqual(self.catalog(), [(5, 7488), (2, 9433)])
+        self.make(option, "TRIM_QUIET_TAILS=0")
+        self.assertEqual(self.catalog(), [(5, 7488), (2, 9520)])
+        self.make(option)
+        self.assertEqual(self.rom.read_bytes(), trimmed)
+        for invalid in ("TRIM_QUIET_TAILS=2", "AUTO_GAP_FRAMES=", "AUTO_GAP_FRAMES=-1",
+                        "AUTO_GAP_FRAMES=01", "AUTO_GAP_FRAMES=256", "AUTO_GAP_FRAMES=1.5"):
+            self.make(option, invalid, fail=True)
+            self.assertEqual(self.rom.read_bytes(), trimmed)
+
+        manifest = self.project / "songs.mk"
+        manifest.write_text(manifest.read_text().replace("9520 124", "9521 124"))
+        self.assertIn("recheck QUIET_TAIL", self.make(option, fail=True))
+        self.assertEqual(self.rom.read_bytes(), trimmed)
+        self.make(option, "TRIM_QUIET_TAILS=0")
+        self.assertEqual(self.catalog(), [(5, 7488), (2, 9520)])
 
     def test_tick_override(self):
         self.copy_sources("music/ice-cap-zone")
@@ -119,7 +146,7 @@ class PlaylistTest(unittest.TestCase):
     def test_verify_keeps_selection(self):
         self.copy_sources("music/ice-cap-zone", "music/risa-furanku-420")
         self.playlist.write_text("ice-cap-zone\n")
-        # Test the three linked fixtures without depending on PyBoy. Simulate
+        # Test the linked fixtures without depending on PyBoy. Simulate
         # saving a new list when the main ROM reaches the playback verifier.
         python = self.root / "venv/bin/python"
         python.parent.mkdir(parents=True)
@@ -133,7 +160,7 @@ class PlaylistTest(unittest.TestCase):
         option = f"PLAYLIST={self.playlist}"
         self.make("verify", option, f"VENV={python.parent.parent}")
         self.assertEqual(self.playlist.read_text(), "risa-furanku-420\n")
-        for subdir in (".", "verify-paging", "verify-auto"):
+        for subdir in (".", "verify-paging", "verify-auto", "verify-gap"):
             linked = self.rom.parent / subdir / self.rom.name
             self.assertEqual([bank for bank, _ in self.catalog(linked)], [5])
         self.make(option)

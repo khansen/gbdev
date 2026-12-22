@@ -13,9 +13,11 @@ GBS_ASSEMBLER := wla-gb
 
 $(PROGRAM).gb: $(PROGRAM).o
 	$(LD) $(LDFLAGS) linkfile $@
+	$(ROM_DELAY_STAMP)
 
 $(PROGRAM).o: main.s song.s song.inc hardware.inc ball.bin flag.bin font.bin
-	$(CC) $(CFLAGS) $@ main.s
+	$(CC) $(ROM_DELAY_FLAG) $(CFLAGS) $@ main.s
+	$(ROM_DELAY_STAMP)
 
 RUBY ?= ruby
 XM2GB ?= xm2gb
@@ -26,8 +28,11 @@ song.inc: $(SONG_XM) instruments.txt $(wildcard $(WLA_SONG))
 .PHONY: clean
 
 clean:
-	rm -f $(PROGRAM).gbs $(PROGRAM).o $(PROGRAM).gb
+	rm -f $(ROM_DELAY_FILES) $(PROGRAM).gbs $(PROGRAM).o $(PROGRAM).gb
 
 ifneq ($(filter gbs,$(MAKECMDGOALS)),)
 include $(SHARED_GB_LIB)/gbs.mk
 endif
+
+ROM_START_OBJ := $(PROGRAM).o
+include $(SHARED_GB_LIB)/rom-start.mk
