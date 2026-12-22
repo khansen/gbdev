@@ -10,8 +10,8 @@ abort "duplicate project in #{manifest}" if by_slug.size != catalog.size
 
 # Use the requested order. Each selected song gets a consecutive GBS bank
 # regardless of its original cartridge bank or the Album duration setting.
-slugs = ENV.fetch("SONGS").split
-abort "duplicate project in SONGS" if slugs.uniq.size != slugs.size
+slugs = ENV.fetch("GBS_SONGS").split
+abort "duplicate project in GBS_SONGS" if slugs.uniq.size != slugs.size
 songs = slugs.map do |slug|
   by_slug.fetch(slug) { abort "unknown project: #{slug}" }
 end

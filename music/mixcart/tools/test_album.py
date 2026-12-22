@@ -33,17 +33,18 @@ class AlbumTest(unittest.TestCase):
             path = album / "build/Mixcart.gbs"
             make(album, "-n", "gbs")
             self.assertFalse(path.parent.exists())
-            make(album, "gbs", "SONGS=" + " ".join(slugs))
+            make(album, "gbs", "GBS_SONGS=" + " ".join(slugs))
             self.assertEqual(banks(path, 2), expected)
-            make(album, "gbs", "SONGS=" + " ".join(reversed(slugs)))
+            make(album, "gbs", "GBS_SONGS=" + " ".join(reversed(slugs)))
             self.assertEqual(banks(path, 2), expected[::-1])
-            make(album, "gbs", "SONGS=ice-cap-zone")
+            make(album, "gbs", "GBS_SONGS=ice-cap-zone")
             self.assertEqual(banks(path, 1), expected[1:])
             old = path.read_bytes()
+            make(album, "gbs", "SONGS=ice-cap-zone", fail=True)
             for bad in ("", "missing", "ice-cap-zone ice-cap-zone"):
-                make(album, "gbs", "SONGS=" + bad, fail=True)
+                make(album, "gbs", "GBS_SONGS=" + bad, fail=True)
                 self.assertEqual(path.read_bytes(), old)
-            make(album, "gbs", "SONGS=risa-furanku-420", "RGBLINK=false", fail=True)
+            make(album, "gbs", "GBS_SONGS=risa-furanku-420", "RGBLINK=false", fail=True)
             self.assertEqual(path.read_bytes(), old)
             self.assertEqual(list(path.parent.iterdir()), [path])
 

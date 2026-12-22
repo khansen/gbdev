@@ -45,13 +45,14 @@ and duration settings are separate.
 For a shorter GBS, use the project names in the desired order.
 
 ```sh
-make gbs SONGS='ice-cap-zone live-and-learn risa-furanku-420' GBS_TITLE='My Mixcart'
+make gbs GBS_SONGS='ice-cap-zone live-and-learn risa-furanku-420' GBS_TITLE='My Mixcart'
 ```
 
 The list must contain 1–31 distinct names from the manifest. The builder
 assigns one consecutive bank per song. The limit keeps bank numbers within
-the five bits supported by Game Music Emu. This playlist override applies
-to the GBS targets. To restore the full file, run `make gbs` again.
+the five bits supported by Game Music Emu. The `GBS_SONGS` setting affects
+only the GBS. Even `make all gbs GBS_SONGS=ice-cap-zone` builds the full
+cartridge. To restore the full sound file, run `make gbs` again.
 [Metadata settings](../../lib/gb/README.md#gbs-builds) also apply here.
 GBS v1 has one title for the file. The tracks are selected by number.
 

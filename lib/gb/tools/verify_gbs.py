@@ -68,4 +68,4 @@ def verify(path, slugs):
 
 
 if __name__ == "__main__":
-    verify(Path(sys.argv[1]), os.environ["SONGS"].split())
+    verify(Path(sys.argv[1]), os.environ["GBS_SONGS"].split())

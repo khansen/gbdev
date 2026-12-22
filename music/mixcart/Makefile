@@ -33,6 +33,10 @@ SOUND_ENGINE_OBJS := \
 SOUND_ENGINE_S := $(SHARED_ENGINE_DIR)/sound-engine.s
 SOUND_ENGINE_INC := $(SHARED_ENGINE_DIR)/sound-engine.inc
 
+# Make and the ROM catalog generator must see the same manifest list.
+ifeq ($(origin SONGS),command line)
+$(error SONGS is defined by $(MANIFEST). Use GBS_SONGS for a custom GBS playlist)
+endif
 include $(MANIFEST)
 
 SONG_OBJS := $(foreach song,$(SONGS),$(GENERATED_DIR)/$(song).o)
@@ -139,7 +143,8 @@ GBS_BUILDER := tools/build_album.rb
 GBS_INPUTS := $(MANIFEST)
 include $(SHARED_ENGINE_DIR)/gbs.mk
 
-gbs verify-gbs: export SONGS := $(SONGS)
+GBS_SONGS ?= $(SONGS)
+gbs verify-gbs: export GBS_SONGS := $(GBS_SONGS)
 .PHONY: verify-gbs
 verify-gbs: gbs
 	python3 -B $(SHARED_ENGINE_DIR)/tools/verify_gbs.py "$(GBS_OUTPUT)"
