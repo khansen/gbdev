@@ -617,6 +617,9 @@ Suggested layout:
 lib/gb/
   sound-engine.s
   sound-engine.inc
+  hardware.inc
+  tools/
+    generate_song_asm.rb
 
 music/mixcart/
   SPEC.md
@@ -624,14 +627,12 @@ music/mixcart/
   songs.mk
   src/
     main.s
-    hardware.inc
     ui/
       ball.bin
       font.bin
   tools/
     catalog_lib.rb
     generate_catalog_asm.rb
-    generate_song_asm.rb
     report_sizes.rb
     verify_diff.rb
     verify_playback.py
