@@ -132,3 +132,14 @@ verify-diff: $(ROM) verify-env tools/verify_diff.rb
 
 clean:
 	rm -rf $(BUILD_DIR)
+
+GBS_OUTPUT := $(BUILD_DIR)/$(PROGRAM).gbs
+GBS_TITLE := Mixcart
+GBS_BUILDER := tools/build_album.rb
+GBS_INPUTS := $(MANIFEST)
+include $(SHARED_ENGINE_DIR)/gbs.mk
+
+gbs verify-gbs: export SONGS := $(SONGS)
+.PHONY: verify-gbs
+verify-gbs: gbs
+	python3 -B $(SHARED_ENGINE_DIR)/tools/verify_gbs.py "$(GBS_OUTPUT)"

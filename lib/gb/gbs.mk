@@ -3,6 +3,9 @@
 GBS_ARTIST ?= Kent Hansen
 GBS_COPYRIGHT ?=
 GBS_ASSEMBLER ?= rgbasm
+GBS_OUTPUT ?= $(PROGRAM).gbs
+GBS_BUILDER ?= $(SHARED_GB_LIB)/tools/build_gbs.rb
+GBS_INPUTS ?= $(SONG_XM) $(GBS_ASSEMBLER)
 XM2GB ?= xm2gb
 RGBASM ?= rgbasm
 RGBLINK ?= rgblink
@@ -16,4 +19,4 @@ gbs: export XM2GB := $(XM2GB)
 gbs: export RGBASM := $(RGBASM)
 gbs: export RGBLINK := $(RGBLINK)
 gbs:
-	$(RUBY) $(SHARED_GB_LIB)/tools/build_gbs.rb $(PROGRAM).gbs $(SONG_XM) $(GBS_ASSEMBLER)
+	$(RUBY) "$(GBS_BUILDER)" "$(GBS_OUTPUT)" $(GBS_INPUTS)

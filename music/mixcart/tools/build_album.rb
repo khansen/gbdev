@@ -1,0 +1,18 @@
+# frozen_string_literal: true
+
+require_relative "catalog_lib"
+require_relative "../../../lib/gb/tools/build_gbs"
+
+output, manifest = ARGV
+catalog = CatalogLib.load_manifest(manifest)
+by_slug = catalog.to_h { |song| [song.slug, song] }
+abort "duplicate project in #{manifest}" if by_slug.size != catalog.size
+
+# Use the requested order. Each selected song gets a consecutive GBS bank
+# regardless of its original cartridge bank or the Album duration setting.
+slugs = ENV.fetch("SONGS").split
+abort "duplicate project in SONGS" if slugs.uniq.size != slugs.size
+songs = slugs.map do |slug|
+  by_slug.fetch(slug) { abort "unknown project: #{slug}" }
+end
+GBS.build(output, songs)
