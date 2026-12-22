@@ -35,6 +35,9 @@ def make(directory, *args, fail=False):
     for key in ("MAKEFLAGS", "MFLAGS", "MAKEOVERRIDES", "GNUMAKEFLAGS", "MAKEFILES",
                 "GBS_OUTPUT", "GBS_TITLE", "GBS_ARTIST", "GBS_COPYRIGHT", "GBS_BUILDER", "GBS_INPUTS"):
         env.pop(key, None)
+    for key in ("XM2GB", "RGBASM", "RGBLINK", "RUBY"):
+        if "/" in env.get(key, ""):
+            env[key] = os.path.abspath(env[key])
     result = subprocess.run(command, cwd=directory, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if (result.returncode != 0) != fail:
         raise AssertionError(f"{directory.name}: {args}: {result.stdout.decode(errors='replace')}")

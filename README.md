@@ -27,7 +27,8 @@ Use `make gbs` in a Game Boy music directory for a standalone sound file.
 See [GBS builds](lib/gb/README.md#gbs-builds) for metadata and batch builds.
 
 Build [Mixcart](music/mixcart/) with `make -C music/mixcart`. The output is
-`music/mixcart/build/Mixcart.gb`.
+`music/mixcart/build/Mixcart.gb`. For a multi-track sound file, run
+`make -C music/mixcart gbs` to create `music/mixcart/build/Mixcart.gbs`.
 
 ### Game Boy Advance
 

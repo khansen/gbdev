@@ -33,6 +33,10 @@ SOUND_ENGINE_OBJS := \
 SOUND_ENGINE_S := $(SHARED_ENGINE_DIR)/sound-engine.s
 SOUND_ENGINE_INC := $(SHARED_ENGINE_DIR)/sound-engine.inc
 
+# Make and the ROM catalog generator must see the same manifest list.
+ifeq ($(origin SONGS),command line)
+$(error SONGS is defined by $(MANIFEST). Use GBS_SONGS for a custom GBS playlist)
+endif
 include $(MANIFEST)
 
 SONG_OBJS := $(foreach song,$(SONGS),$(GENERATED_DIR)/$(song).o)
@@ -132,3 +136,15 @@ verify-diff: $(ROM) verify-env tools/verify_diff.rb
 
 clean:
 	rm -rf $(BUILD_DIR)
+
+GBS_OUTPUT := $(BUILD_DIR)/$(PROGRAM).gbs
+GBS_TITLE := Mixcart
+GBS_BUILDER := tools/build_album.rb
+GBS_INPUTS := $(MANIFEST)
+include $(SHARED_ENGINE_DIR)/gbs.mk
+
+GBS_SONGS ?= $(SONGS)
+gbs verify-gbs: export GBS_SONGS := $(GBS_SONGS)
+.PHONY: verify-gbs
+verify-gbs: gbs
+	$(RUBY) $(GBS_BUILDER) --verify "$(GBS_OUTPUT)" $(MANIFEST)

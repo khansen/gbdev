@@ -11,3 +11,4 @@
 .DS_Store
 
 /build/verify-sound-engine-flags/
+/lib/gb/tools/__pycache__/
