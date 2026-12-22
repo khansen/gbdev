@@ -94,7 +94,10 @@ def TILE_BUTTON_TOP_BASE equ TILE_CHANNEL_TOP_BASE + 32
 def TILE_BUTTON_BOTTOM_BASE equ TILE_BUTTON_TOP_BASE + 1
 def TILE_MUTE_TOP_BASE equ TILE_BUTTON_TOP_BASE + 16
 def TILE_MUTE_BOTTOM_BASE equ TILE_MUTE_TOP_BASE + 1
-def MASTER_VOL_LABEL_ADDR equ $99e2
+def MASTER_VOL_LABEL_ADDR equ $9800 + 11 * 32 + 2
+def ARTIST_LABEL_ADDR equ $9800 + 13 * 32 + 2
+def CREDIT_ADDR equ $9800 + 15 * 32 + 1
+def CREDIT_STEP_FRAMES equ 12
 def MASTER_VOL_VALUE_ADDR equ MASTER_VOL_LABEL_ADDR + 12
 def MENU_CHANGE_SFX equ 1
 def MENU_SFX_OUTPUT_MASK equ $11
@@ -156,6 +159,9 @@ hDisplayedMasterVol: db
 hPauseMasterVol: db
 hMenuSfxFrames: db
 hPendingMenuChangeSfx: db
+hCreditStart: dw
+hCreditNext: dw
+hCreditTimer: db
 
 SECTION "Runtime WRAM", WRAM0
 
@@ -553,6 +559,7 @@ endc
     ldh a, [hButtonsPressed]
     bit PADB_RIGHT, a
     call nz, ToggleChannel4
+    call UpdateCredits
     jp UpdatePlayModeFrame
 
 UpdatePlayModeFrame:
@@ -1495,6 +1502,7 @@ DrawPlayModeScreen:
     ld hl, PlayModeStaticStrings
     call WriteVramStrings
     call PrintSelectedSongTitle
+    call InitCredits
     jp PrintAlbumSongIndicator
 
 DrawChannelIndicators:
@@ -1590,6 +1598,67 @@ PrintSelectedSongTitle:
     ld de, $9882
     jp WriteCountedString
 
+; Each ROM0 record starts with the plural suffix and the initial timer.
+; Reinitialize on every song change, including restarts and automatic wrap.
+InitCredits:
+    ld hl, SongCreditPointers
+    ldh a, [hCurrentSong]
+    call GetStringPointer
+    ld a, [hli]
+    ld [ARTIST_LABEL_ADDR + 15], a
+    ld a, [hli]
+    ldh [hCreditTimer], a
+    ld a, l
+    ldh [hCreditStart], a
+    ld a, h
+    ldh [hCreditStart+1], a
+    jr QueueCreditSlice
+
+; Only the Play state advances the timer. Zero keeps short credits fixed.
+UpdateCredits:
+    ld hl, hCreditTimer
+    ld a, [hl]
+    or a
+    ret z
+    dec [hl]
+    ret nz
+    ld [hl], CREDIT_STEP_FRAMES
+    ; The next tile enters on the right. Reuse the last 17 tiles, or
+    ; restart on the blank first slice once the last letter has left.
+    ldh a, [hCreditNext]
+    ld l, a
+    ldh a, [hCreditNext+1]
+    ld h, a
+    ld a, [hl]
+    cp $ff
+    jr z, .wrap
+    ld de, 1 - CREDIT_WIDTH
+    add hl, de
+    jr QueueCreditSlice
+.wrap:
+    ldh a, [hCreditStart]
+    ld l, a
+    ldh a, [hCreditStart+1]
+    ld h, a
+
+QueueCreditSlice:
+    push hl
+    ld de, CREDIT_ADDR
+    ld c, CREDIT_WIDTH
+    call BeginVramString
+    pop de
+.loop:
+    ld a, [de]
+    inc de
+    ld [hli], a
+    dec c
+    jr nz, .loop
+    ld a, e
+    ldh [hCreditNext], a
+    ld a, d
+    ldh [hCreditNext+1], a
+    jp EndVramString
+
 PrintAlbumSongIndicator:
     ldh a, [hPlaybackMode]
     cp PLAYBACK_MODE_ALBUM
@@ -1652,6 +1721,7 @@ GetCurrentSongTitlePointer:
     ldh a, [hCurrentSong]
 GetSongTitlePointer:
     ld hl, SongTitlePointers
+GetStringPointer:
     add a
     ld e, a
     ld d, 0
@@ -1871,6 +1941,7 @@ PlayModeStaticStrings:
     db TILE_BUTTON_BOTTOM_BASE + 8, TILE_BUTTON_BOTTOM_BASE + 10, TILE_SPACE
     db TILE_BUTTON_BOTTOM_BASE + 12, TILE_BUTTON_BOTTOM_BASE + 14
     db HIGH(MASTER_VOL_LABEL_ADDR), LOW(MASTER_VOL_LABEL_ADDR), 13, "MASTER VOL: F"
+    db HIGH(ARTIST_LABEL_ADDR), LOW(ARTIST_LABEL_ADDR), 15, "ORIGINAL ARTIST"
     db 0
 
 PauseWindowStrings:

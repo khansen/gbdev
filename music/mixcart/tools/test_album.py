@@ -36,11 +36,13 @@ class AlbumTest(unittest.TestCase):
             self.assertFalse(path.parent.exists())
             make(album, "gbs", "GBS_SONGS=" + " ".join(slugs))
             self.assertEqual(banks(path, 2), expected)
+            self.assertEqual(path.read_bytes()[48:80].rstrip(b"\0"), b"Various Artists / arr. K.Hansen")
             make(album, "gbs", "GBS_SONGS=" + " ".join(reversed(slugs)))
             self.assertEqual(banks(path, 2), expected[::-1])
             make(album, "gbs", "GBS_SONGS=ice-cap-zone")
             self.assertEqual(banks(path, 1), expected[1:])
             old = path.read_bytes()
+            self.assertEqual(old[48:80], b"Brad Buxer et al / arr. K.Hansen")
             make(album, "gbs", "SONGS=ice-cap-zone", fail=True)
             for bad in ("", "missing", "ice-cap-zone ice-cap-zone"):
                 make(album, "gbs", "GBS_SONGS=" + bad, fail=True)
