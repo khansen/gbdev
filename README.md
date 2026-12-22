@@ -20,6 +20,9 @@ without an emulator or the music converters.
 
 Some projects use the WLA-DX assembler (version 10.6): https://github.com/vhelin/wla-dx
 
+Build [Mixcart](music/mixcart/) with `make -C music/mixcart`. The output is
+`music/mixcart/build/Mixcart.gb`.
+
 ### Game Boy Advance
 
 - Install `arm-none-eabi-gcc`. On Mac, you can get it via Homebrew: `brew install --cask gcc-arm-embedded`

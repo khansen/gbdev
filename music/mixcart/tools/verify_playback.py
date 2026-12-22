@@ -178,6 +178,7 @@ def require_symbol(symbols: dict[str, int], name: str) -> int:
 def check_header(rom_path: Path) -> None:
     data = rom_path.read_bytes()
     require(len(data) > 0x149, f"ROM is too small: {rom_path}")
+    require(data[0x134:0x143].rstrip(b"\x00") == b"MIXCART", "expected MIXCART ROM title")
     cart_type = data[0x147]
     rom_size = data[0x148]
     ram_size = data[0x149]
@@ -917,7 +918,7 @@ def require_root_menu(pyboy, addrs: dict[str, int], label: str) -> None:
     require(read_mem(pyboy, addrs["hMainState"]) == MAIN_STATE_ROOT_MENU, f"{label} is not in root menu")
     require_lcd_on(pyboy, addrs, label)
     require_window_hidden(pyboy, addrs, label)
-    require_vram_text(pyboy, ROOT_TITLE_ROW, 2, "NOTUBE4ME MUSIC", f"{label} title")
+    require_vram_text(pyboy, ROOT_TITLE_ROW, 2, "MIXCART", f"{label} title")
     require_vram_text(pyboy, ROOT_HEADING_ROW, 2, "PLAY MODE", f"{label} heading")
 
     selected = read_mem(pyboy, addrs["hCurrentRootMenuItem"])
@@ -973,7 +974,7 @@ def verify_menu(pyboy, addrs: dict[str, int], banks: list[int], args: argparse.N
     require(read_mem(pyboy, addrs["hPlaybackActive"]) == 0, "menu boot unexpectedly has active playback")
     require_lcd_on(pyboy, addrs, "menu")
     require_window_hidden(pyboy, addrs, "menu")
-    require_vram_text(pyboy, 1, 2, "NOTUBE4ME MUSIC", "menu title")
+    require_vram_text(pyboy, 1, 2, "MIXCART", "menu title")
     require_vram_text(pyboy, 3, 2, "CHOOSE SONG", "menu heading")
     require_menu_page(
         pyboy,
@@ -1309,7 +1310,7 @@ def quit_from_pause(
         require_root_menu(pyboy, addrs, f"{label} quit root")
     else:
         require(read_mem(pyboy, addrs["hCurrentSong"]) == selected_song, f"{label} quit reset selected song")
-        require_vram_text(pyboy, 1, 2, "NOTUBE4ME MUSIC", f"{label} quit menu title")
+        require_vram_text(pyboy, 1, 2, "MIXCART", f"{label} quit menu title")
         require_vram_text(pyboy, 3, 2, "CHOOSE SONG", f"{label} quit menu heading")
         require_menu_page(
             pyboy,

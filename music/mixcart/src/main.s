@@ -1771,7 +1771,7 @@ PrintCurrentRootMenuOptionIndicatorDirect:
 SECTION "UI Text", ROM0
 
 RootMenuStaticStrings:
-    db HIGH(ROOT_TITLE_ADDR), LOW(ROOT_TITLE_ADDR), 15, "NOTUBE4ME MUSIC"
+    db HIGH(ROOT_TITLE_ADDR), LOW(ROOT_TITLE_ADDR), 7, "MIXCART"
     db HIGH(ROOT_HEADING_ADDR), LOW(ROOT_HEADING_ADDR), 9, "PLAY MODE"
     db HIGH($9800 + ROOT_OPTION_ALBUM_ROW * 32 + ROOT_OPTION_TEXT_COL)
     db LOW($9800 + ROOT_OPTION_ALBUM_ROW * 32 + ROOT_OPTION_TEXT_COL)
@@ -1785,7 +1785,7 @@ RootMenuStaticStrings:
     db 0
 
 MenuStaticStrings:
-    db $98, $22, 15, "NOTUBE4ME MUSIC"
+    db $98, $22, 7, "MIXCART"
     db $98, $62, 11, "CHOOSE SONG"
     db 0
 
