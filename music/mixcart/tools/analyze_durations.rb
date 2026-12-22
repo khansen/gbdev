@@ -311,6 +311,12 @@ class DurationAnalyzer
   def set_speed(speed, track_index, pattern_label, row)
     raise "#{song.slug}: invalid speed #{speed} in #{pattern_label} row #{row}" unless speed.between?(1, 0xfe)
 
+    # SetSpeed writes all four speeds, which would re-enable an unused
+    # channel with an invalid order pointer in the shared player.
+    unless @tracks.all?(&:active)
+      raise "#{song.slug}: speed command in #{pattern_label} row #{row} would enable an unused channel"
+    end
+
     old_speed = @tracks.fetch(track_index).speed
     @tracks.each { |track| track.speed = speed if track.active }
     speed_changes << {

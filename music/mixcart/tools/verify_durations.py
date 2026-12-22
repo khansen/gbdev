@@ -7,7 +7,8 @@ import sys
 from pathlib import Path
 
 from verify_playback import (
-    MAIN_STATE_PLAY, TRACK_ORDER_POS, TRACK_SIZEOF,
+    MAIN_STATE_PAUSE, MAIN_STATE_PLAY, PLAYBACK_MODE_ALBUM, PLAYBACK_MODE_SHUFFLE,
+    TRACK_ORDER_POS, TRACK_SIZEOF,
     VerifyFailure, catalog_durations, make_pyboy, music_speeds, parse_sym,
     read_word, require, stop_pyboy,
 )
@@ -101,9 +102,64 @@ def run_album(rom: Path, probe: bool) -> None:
         stop_pyboy(gb)
 
 
+def pause_at_end(rom: Path, shuffle: bool) -> None:
+    # Inject a single Start edge after polling on the last music update.
+    # A host PyBoy frame can end in the middle of the VBlank handler.
+    symbols = parse_sym(rom.with_suffix(".sym"))
+    gb = make_pyboy(rom)
+    ram = gb.memory
+    starts = []
+    calls = []
+
+    def start(_):
+        starts.append(ram[symbols["hCurrentSong"]])
+
+    def press_start(_):
+        if len(starts) == 1:
+            calls.append(read_word(gb, symbols["hAutoAdvanceFrames"]))
+            if calls[-1] == 1:
+                ram[symbols["hButtonsPressed"]] = 0x08
+
+    try:
+        gb.set_emulation_speed(0)
+        gb.tick(160, False, False)
+        lengths = catalog_durations(gb, symbols)
+        if shuffle:
+            gb.button("down")
+            gb.tick(15, False, False)
+        gb.hook_register(0, symbols["StartSong"], start, None)
+        gb.hook_register(0, symbols["MainFunc_Play"], press_start, None)
+        gb.button("a")
+        gb.tick(8, False, False)
+        require(len(starts) == 1, "expected one song start")
+        mode = PLAYBACK_MODE_SHUFFLE if shuffle else PLAYBACK_MODE_ALBUM
+        require(ram[symbols["hPlaybackMode"]] == mode, "wrong playback mode")
+        first = starts[0]
+        duration = lengths[first]
+        gb.tick(duration, False, False)
+        require(ram[symbols["hMainState"]] == MAIN_STATE_PAUSE, "Start lost at song end")
+        require(read_word(gb, symbols["hAutoAdvanceFrames"]) == 0, "final tick uncounted")
+        if shuffle:
+            expected = ram[symbols["wShuffleBag"] + (1 % len(lengths))]
+        else:
+            expected = 1 % len(lengths)
+        gb.button("b")
+        for _ in range(20):
+            if len(starts) >= 2:
+                break
+            gb.tick(1, False, False)
+        require(starts[:2] == [first, expected], f"wrong song after resume: {starts}")
+        require(calls == list(range(duration, 0, -1)), "unexpected tick around pause")
+        print("ok final-tick pause and resume in", "Shuffle" if shuffle else "Album")
+    finally:
+        stop_pyboy(gb)
+
+
 if __name__ == "__main__":
     try:
         for probe in (False, True):
             run_album(Path(sys.argv[1]), probe)
+        for shuffle in (False, True):
+            pause_at_end(Path(sys.argv[1]), shuffle)
     except VerifyFailure as exc:
         sys.exit(f"error: {exc}")

@@ -925,7 +925,8 @@ executing hook code from ROMX.
 
 1. When the active mode is `ALBUM` or `SHUFFLE` and the duration countdown
    reaches zero, follow the Next Song lifecycle.
-2. Automatic advance must not run while paused.
+2. Automatic advance must not run while paused. Start pressed on the last
+   update opens Pause. Resume then advances directly to the next song.
 3. Automatic advance must not return to the root menu or the song list.
 
 ### Exit From Play Mode
@@ -1055,6 +1056,7 @@ The build should fail if:
 - `SONGS` is not ordered by selected projects' `SNOWBRO NNN` release numbers
 - a menu title is too long for one menu row
 - active channels disagree on duration or have no loop within 1..65535 ticks
+- a song combines unused channels and speed commands that re-enable them
 - `SONGS_PER_PAGE` is zero or larger than the supported visible row count
 - a song bank overflows
 - fixed-bank code overflows

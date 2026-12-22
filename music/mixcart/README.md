@@ -146,7 +146,10 @@ automatically update the catalog on the next build.
 engine ticks, the first loop point on each channel and approximate seconds
 at the Game Boy refresh rate (about 59.73 Hz). Totals exclude pauses and
 screen changes. All active channels must agree on a loop point between
-1 and 65,535 ticks.
+1 and 65,535 ticks. Songs that change speed must use all four channels
+because the engine writes the new speed to every channel.
+
+If you press Start on the last tick, Resume advances to the next song.
 
 `make verify-durations` plays the entire Album through wraparound in PyBoy.
 It counts calls to the sound engine and checks that no song restarts early.

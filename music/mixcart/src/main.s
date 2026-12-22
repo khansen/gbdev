@@ -513,7 +513,13 @@ MainFunc_Play:
     ld [hld], a
     ld [hl], e
     or e
-    jp z, AutoAdvance
+    jr nz, .input
+    ; Start still opens Pause on the last tick. A zero counter then means
+    ; Resume should go directly to the next song.
+    ldh a, [hButtonsPressed]
+    bit PADB_START, a
+    jp nz, EnterPauseMode
+    jp AutoAdvance
 .input:
     ldh a, [hButtonsPressed]
     bit PADB_START, a
@@ -1026,6 +1032,10 @@ ResumeCurrentSong:
     ldh [hMasterVol], a
     call HideWindow
     call UnpauseMusic
+    ld hl, hAutoAdvanceFrames
+    ld a, [hli]
+    or [hl]
+    jp z, AutoAdvance
     call RestoreSoundOutput
     ld a, MAIN_STATE_PLAY
     ldh [hMainState], a

@@ -69,6 +69,15 @@ class PlaylistTest(unittest.TestCase):
         self.make(song)
         self.assertEqual(self.catalog(), [(5, 7488)])
 
+    def test_speed_command_with_unused_channel(self):
+        self.copy_sources("music/ice-cap-zone")
+        song = "SONGS=ice-cap-zone"
+        self.make(song)
+        original = self.rom.read_bytes()
+        message = self.make("-B", song, "XM2GB=xm2gb --channels=0,1,3", fail=True)
+        self.assertIn("would enable an unused channel", message)
+        self.assertEqual(self.rom.read_bytes(), original)
+
     def test_partial_checkout(self):
         self.copy_sources("music/ice-cap-zone", "music/risa-furanku-420")
         option = f"PLAYLIST={self.playlist}"

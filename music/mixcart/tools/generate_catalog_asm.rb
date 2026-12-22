@@ -34,7 +34,8 @@ durations = songs.map do |song|
     exit 1
   end
 
-  duration_override || DurationAnalyzer.new(song, File.dirname(output_path)).analyze.frames
+  measured = DurationAnalyzer.new(song, File.dirname(output_path)).analyze.frames
+  duration_override || measured
 end
 
 lines = []
