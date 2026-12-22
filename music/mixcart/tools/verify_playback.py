@@ -992,8 +992,9 @@ def verify_page_navigation(pyboy, addrs: dict[str, int], song_count: int, args: 
         require(read_mem(pyboy, addrs["hCurrentSong"]) == 0, "single song selection did not wrap")
         require_menu_page(pyboy, addrs, 0, song_count, args.expect_songs_per_page)
         return
+    turn_page = args.require_page_turn or songs_per_page == 1
     start_page = read_mem(pyboy, addrs["hCurrentMenuPage"])
-    if args.require_page_turn:
+    if turn_page:
         tap_page_button_with_deferred_sfx(pyboy, addrs, "down", "song-list DOWN")
     else:
         tap_menu_button(pyboy, addrs, "down", "song-list DOWN")
@@ -1001,10 +1002,10 @@ def verify_page_navigation(pyboy, addrs: dict[str, int], song_count: int, args: 
     require(read_mem(pyboy, addrs["hCurrentSong"]) == 1, "DOWN did not select song 1")
     require_menu_page(pyboy, addrs, 1, song_count, args.expect_songs_per_page)
     down_page = read_mem(pyboy, addrs["hCurrentMenuPage"])
-    if args.require_page_turn:
+    if turn_page:
         require(down_page != start_page, "DOWN did not move to a different page")
 
-    if args.require_page_turn:
+    if turn_page:
         tap_page_button_with_deferred_sfx(pyboy, addrs, "up", "song-list UP")
     else:
         tap_menu_button(pyboy, addrs, "up", "song-list UP")
@@ -1012,7 +1013,7 @@ def verify_page_navigation(pyboy, addrs: dict[str, int], song_count: int, args: 
     require(read_mem(pyboy, addrs["hCurrentSong"]) == 0, "UP did not select song 0")
     require_menu_page(pyboy, addrs, 0, song_count, args.expect_songs_per_page)
     up_page = read_mem(pyboy, addrs["hCurrentMenuPage"])
-    if args.require_page_turn:
+    if turn_page:
         require(up_page == start_page, "UP did not return to the original page")
         ok("paging", "DOWN moved to page 2 and UP returned to page 1")
     else:

@@ -49,8 +49,8 @@ ifneq ($(word 2,$(ROM_OPTION)),)
 $(error Specify either SONGS or PLAYLIST, not both)
 endif
 ifneq ($(ROM_OPTION),)
-ifneq ($(MAKECMDGOALS),)
-ifeq ($(filter-out gbs verify-gbs,$(MAKECMDGOALS)),)
+ifneq ($(filter gbs verify-gbs,$(MAKECMDGOALS)),)
+ifeq ($(filter-out gbs verify-gbs clean verify-env FORCE,$(MAKECMDGOALS)),)
 $(error Use GBS_SONGS for a custom GBS playlist)
 endif
 endif
@@ -87,7 +87,13 @@ SYM := $(BUILD_DIR)/$(PROGRAM).sym
 # one make timestamp tick. Always assemble the catalog and relink the ROM.
 # Keep the previous cartridge until the link and header fix both succeed.
 $(ROM): $(GENERATED_DIR)/sources.ok $(OBJS) FORCE
-	@set -e; tmp=$$(mktemp -d "$(BUILD_DIR)/.link.XXXXXX"); \
+	@set -e; \
+	for dest in "$@" "$(SYM)" "$(MAP)"; do \
+		if test -L "$$dest" || { test -e "$$dest" && ! test -f "$$dest"; }; then \
+			echo "Expected a regular file at $$dest" >&2; exit 1; \
+		fi; \
+	done; \
+	tmp=$$(mktemp -d "$(BUILD_DIR)/.link.XXXXXX"); \
 	trap 'rm -f "$$tmp/rom" "$$tmp/map" "$$tmp/sym"; rmdir "$$tmp"' EXIT; \
 	$(RGBLINK) -n "$$tmp/sym" -m "$$tmp/map" -o "$$tmp/rom" $(OBJS); \
 	$(RGBFIX) -v -p 0xFF -m MBC5 -r 0 -t "MIXCART" "$$tmp/rom"; \
@@ -154,12 +160,15 @@ verify-env:
 	@test -d $(VENV) || python3 -m venv $(VENV)
 	@$(VENV)/bin/python -c "import pyboy, numpy" 2>/dev/null || $(VENV)/bin/pip install -q pyboy numpy
 
+# Use the same validated selection for every fixture even if the file
+# changes while the first ROM is running. The child still validates SONGS.
+VERIFY_PLAYLIST := $(if $(filter PLAYLIST,$(ROM_OPTION)),ROM_OPTION=SONGS SONGS="$(ROM_SONGS)")
 verify: $(ROM) verify-env
 	@$(VENV)/bin/python tools/verify_playback.py $(ROM) --sym $(SYM)
-	@$(MAKE) BUILD_DIR=$(VERIFY_BUILD_DIR) SONGS_PER_PAGE=1 $(VERIFY_ROM)
+	@$(MAKE) $(VERIFY_PLAYLIST) BUILD_DIR=$(VERIFY_BUILD_DIR) SONGS_PER_PAGE=1 $(VERIFY_ROM)
 	@$(VENV)/bin/python tools/verify_playback.py $(VERIFY_ROM) --sym $(VERIFY_SYM) \
 		--expect-songs-per-page=1 --require-page-turn
-	@$(MAKE) BUILD_DIR=$(VERIFY_AUTO_BUILD_DIR) SONG_DURATION_SECONDS_OVERRIDE=1 \
+	@$(MAKE) $(VERIFY_PLAYLIST) BUILD_DIR=$(VERIFY_AUTO_BUILD_DIR) SONG_DURATION_SECONDS_OVERRIDE=1 \
 		$(VERIFY_AUTO_ROM)
 	@$(VENV)/bin/python tools/verify_playback.py $(VERIFY_AUTO_ROM) \
 		--sym $(VERIFY_AUTO_SYM) --require-auto-advance

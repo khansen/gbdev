@@ -42,11 +42,12 @@ class PlaylistTest(unittest.TestCase):
         self.assertEqual(result.returncode != 0, fail, result.stdout)
         return result.stdout
 
-    def catalog(self):
+    def catalog(self, rom=None):
         # Read the linked ROM, so a fresh catalog.inc beside a stale ROM fails.
-        data = self.rom.read_bytes()
+        rom = rom or self.rom
+        data = rom.read_bytes()
         symbols = {}
-        for line in self.rom.with_suffix(".sym").read_text().splitlines():
+        for line in rom.with_suffix(".sym").read_text().splitlines():
             if line.startswith("00:"):
                 addr, name = line.split()
                 symbols[name] = int(addr[3:], 16)
@@ -64,6 +65,9 @@ class PlaylistTest(unittest.TestCase):
         self.assertEqual(self.catalog(), [(25, 274 * 60), (5, 125 * 60)])
         self.assertEqual(self.rom.with_suffix(".gbs").read_bytes()[4], 1)
         original = self.rom.read_bytes()
+        for setting in (option, "SONGS=ice-cap-zone"):
+            self.assertIn("GBS_SONGS", self.make("clean", "gbs", setting, fail=True))
+            self.assertEqual(self.rom.read_bytes(), original)
         report = self.make(option, "duration-report")
         self.assertLess(report.index("risa-furanku-420"), report.index("ice-cap-zone"))
         self.assertNotIn("super-mario-land", report)
@@ -88,6 +92,49 @@ class PlaylistTest(unittest.TestCase):
             self.make(*args, fail=True)
             self.assertEqual(self.rom.read_bytes(), original)
         self.assertFalse(list(self.rom.parent.glob(".link.*")))
+
+    def test_verify_keeps_selection(self):
+        self.copy_sources("music/ice-cap-zone", "music/risa-furanku-420")
+        self.playlist.write_text("ice-cap-zone\n")
+        # Test the three linked fixtures without depending on PyBoy. Simulate
+        # saving a new list when the main ROM reaches the playback verifier.
+        python = self.root / "venv/bin/python"
+        python.parent.mkdir(parents=True)
+        python.write_text(
+            '#!/bin/sh\n'
+            'if [ "$1" = tools/verify_playback.py ]; then\n'
+            '  echo risa-furanku-420 > "$PLAYLIST"\n'
+            'fi\n'
+        )
+        python.chmod(0o755)
+        option = f"PLAYLIST={self.playlist}"
+        self.make("verify", option, f"VENV={python.parent.parent}")
+        self.assertEqual(self.playlist.read_text(), "risa-furanku-420\n")
+        for subdir in (".", "verify-paging", "verify-auto"):
+            linked = self.rom.parent / subdir / self.rom.name
+            self.assertEqual([bank for bank, _ in self.catalog(linked)], [5])
+        self.make(option)
+        self.assertEqual([bank for bank, _ in self.catalog()], [25])
+
+    def test_non_file_destinations(self):
+        self.copy_sources("music/ice-cap-zone")
+        self.rom.parent.mkdir()
+        destination = self.root / "keep"
+        destination.write_bytes(b"keep")
+        for suffix in (".gb", ".sym", ".map"):
+            path = self.rom.with_suffix(suffix)
+            path.mkdir()
+            self.make("SONGS=ice-cap-zone", fail=True)
+            path.rmdir()  # No output moved inside the directory.
+            for target in (destination, self.root / "missing"):
+                path.symlink_to(target)
+                self.make("SONGS=ice-cap-zone", fail=True)
+                self.assertTrue(path.is_symlink())
+                path.unlink()
+            self.assertEqual(destination.read_bytes(), b"keep")
+            self.assertFalse((self.root / "missing").exists())
+            self.assertFalse(list(self.rom.parent.glob(".link.*")))
+            self.assertFalse(any(self.rom.with_suffix(ext).exists() for ext in (".gb", ".sym", ".map")))
 
     def test_restore_default(self):
         self.copy_sources("music")
