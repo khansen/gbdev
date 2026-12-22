@@ -18,7 +18,10 @@ without an emulator or the music converters.
 - Clone the repository https://github.com/khansen/xm2nes/, check out the `xm2gb` branch, build and install the `xm2gb` tool
 - In a project folder (e.g., `music/super-mario-land/`), run `make`
 
-Some projects use the WLA-DX assembler (version 10.6): https://github.com/vhelin/wla-dx
+Some projects use the [WLA-DX assembler](https://github.com/vhelin/wla-dx)
+(tested with 10.8). Regenerating their music includes requires Ruby and
+`lib/gb/tools/generate_wla_song.rb` to convert RGBDS data directives to
+WLA syntax. Ruby is also required for GBS and Mixcart builds.
 
 Use `make gbs` in a Game Boy music directory for a standalone sound file.
 See [GBS builds](lib/gb/README.md#gbs-builds) for metadata and batch builds.

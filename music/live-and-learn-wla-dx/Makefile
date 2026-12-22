@@ -17,8 +17,10 @@ $(PROGRAM).gb: $(PROGRAM).o
 $(PROGRAM).o: main.s song.s song.inc hardware.inc ball.bin flag.bin font.bin
 	$(CC) $(CFLAGS) $@ main.s
 
+RUBY ?= ruby
+XM2GB ?= xm2gb
 WLA_SONG := $(SHARED_GB_LIB)/tools/generate_wla_song.rb
-song.inc: $(SONG_XM) instruments.txt $(WLA_SONG)
+song.inc: $(SONG_XM) instruments.txt $(wildcard $(WLA_SONG))
 	$(RUBY) $(WLA_SONG) "$(XM2GB)" $< instruments.txt $@
 
 .PHONY: clean
