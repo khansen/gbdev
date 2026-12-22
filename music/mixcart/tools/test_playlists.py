@@ -55,6 +55,20 @@ class PlaylistTest(unittest.TestCase):
         self.assertEqual((end - start) % 14, 0)
         return [struct.unpack_from("<BH", data, offset) for offset in range(start, end, 14)]
 
+    def test_tick_override(self):
+        self.copy_sources("music/ice-cap-zone")
+        song = "SONGS=ice-cap-zone"
+        for ticks in (1, 255, 256, 257, 65535):
+            self.make(song, f"SONG_DURATION_TICKS_OVERRIDE={ticks}")
+            self.assertEqual(self.catalog(), [(5, ticks)])
+        original = self.rom.read_bytes()
+        for invalid in ("", "0", "-1", "65536", "001", "1.5", "2 3", "x", "1'2"):
+            message = self.make(song, f"SONG_DURATION_TICKS_OVERRIDE={invalid}", fail=True)
+            self.assertIn("1..65535 ticks", message)
+            self.assertEqual(self.rom.read_bytes(), original)
+        self.make(song)
+        self.assertEqual(self.catalog(), [(5, 7488)])
+
     def test_partial_checkout(self):
         self.copy_sources("music/ice-cap-zone", "music/risa-furanku-420")
         option = f"PLAYLIST={self.playlist}"
@@ -62,7 +76,7 @@ class PlaylistTest(unittest.TestCase):
         self.make("-n", option)
         self.assertFalse(self.rom.parent.exists())
         self.make(option, "all", "gbs", "GBS_SONGS=ice-cap-zone")
-        self.assertEqual(self.catalog(), [(25, 274 * 60), (5, 125 * 60)])
+        self.assertEqual(self.catalog(), [(25, 16460), (5, 7488)])
         self.assertEqual(self.rom.with_suffix(".gbs").read_bytes()[4], 1)
         original = self.rom.read_bytes()
         for setting in (option, "SONGS=ice-cap-zone"):
@@ -75,9 +89,9 @@ class PlaylistTest(unittest.TestCase):
         # Make 3.81 has one-second timestamp resolution.
         self.playlist.write_text("ice-cap-zone\nrisa-furanku-420\n")
         self.make(option)
-        self.assertEqual(self.catalog(), [(5, 125 * 60), (25, 274 * 60)])
+        self.assertEqual(self.catalog(), [(5, 7488), (25, 16460)])
         self.make("SONGS=ice-cap-zone")
-        self.assertEqual(self.catalog(), [(5, 125 * 60)])
+        self.assertEqual(self.catalog(), [(5, 7488)])
         self.make("SONGS=risa-furanku-420 ice-cap-zone")
         self.assertEqual(self.rom.read_bytes(), original)
 

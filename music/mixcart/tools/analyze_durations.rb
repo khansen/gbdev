@@ -1,12 +1,11 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-require "optparse"
 require_relative "catalog_lib"
 
-FRAMES_PER_SECOND = 60
+TICKS_PER_SECOND = 4_194_304.0 / 70_224
 MUSIC_TRACK_COUNT = 4
-MAX_ANALYSIS_FRAMES = 60 * 60 * 20
+MAX_ANALYSIS_FRAMES = 65_535
 
 Section = Struct.new(:items, :bytes, :words, keyword_init: true)
 Track = Struct.new(
@@ -28,11 +27,9 @@ Track = Struct.new(
 Result = Struct.new(
   :song,
   :frames,
-  :seconds,
   :track_frames,
   :rows,
   :speed_changes,
-  :warnings,
   keyword_init: true
 )
 
@@ -111,29 +108,30 @@ class AsmData
 end
 
 class DurationAnalyzer
-  attr_reader :song, :data, :speed_changes, :warnings
+  attr_reader :song, :data, :speed_changes
 
   def initialize(song, generated_dir)
     @song = song
     @data = AsmData.load(File.join(generated_dir, "#{song.slug}.inc"))
     @speed_changes = []
-    @warnings = []
   end
 
   def analyze
     read_song_descriptor
     simulate_until_first_loop
-    frames = @tracks.select(&:active).map(&:loop_frame).compact.max
-    seconds = (frames + FRAMES_PER_SECOND - 1) / FRAMES_PER_SECOND
+    # The first backward jump is processed on the first update of pass two.
+    # @frame is zero-based, so its value counts all updates before the jump.
+    lengths = @tracks.map(&:loop_frame).compact.uniq
+    unless lengths.size == 1 && lengths.first.between?(1, MAX_ANALYSIS_FRAMES)
+      raise "#{song.slug}: expected one common loop point in 1..65535 ticks, got #{lengths.inspect}"
+    end
 
     Result.new(
       song: song,
-      frames: frames,
-      seconds: seconds,
+      frames: lengths.first,
       track_frames: @tracks.map(&:loop_frame),
       rows: @tracks.map(&:rows_processed),
-      speed_changes: speed_changes,
-      warnings: warnings
+      speed_changes: speed_changes
     )
   end
 
@@ -144,8 +142,13 @@ class DurationAnalyzer
     cursor = 0
     @tracks = MUSIC_TRACK_COUNT.times.map do |track_index|
       order_pos = expect_item(items, cursor, :db, "track #{track_index} order position")
-      speed = expect_item(items, cursor + 1, :db, "track #{track_index} speed")
-      cursor += 2
+      cursor += 1
+      # StartSong consumes only the order byte for an unused channel.
+      speed = 0xff
+      unless order_pos == 0xff
+        speed = expect_item(items, cursor, :db, "track #{track_index} speed")
+        cursor += 1
+      end
       Track.new(
         active: order_pos != 0xff,
         speed: speed,
@@ -321,66 +324,20 @@ class DurationAnalyzer
   end
 end
 
-def parse_options
-  options = {
-    format: "table",
-    margin_seconds: 0
-  }
-  OptionParser.new do |parser|
-    parser.banner = "usage: #{$PROGRAM_NAME} [options] <songs.mk> <generated-dir>"
-    parser.on("--format=FORMAT", "table or manifest") { |value| options[:format] = value }
-    parser.on("--margin-seconds=N", Integer) { |value| options[:margin_seconds] = value }
-  end.parse!
-  raise "usage: #{$PROGRAM_NAME} [options] <songs.mk> <generated-dir>" unless ARGV.length == 2
-  raise "unsupported format #{options[:format].inspect}" unless %w[table manifest].include?(options[:format])
+if $PROGRAM_NAME == __FILE__
+  abort "usage: #{$PROGRAM_NAME} <songs.mk> <generated-dir>" unless ARGV.length == 2
 
-  options
-end
-
-def format_track_frames(track_frames)
-  track_frames.map { |frames| frames.nil? ? "-" : frames.to_s }.join("/")
-end
-
-def print_table(results, margin_seconds)
-  puts "slug                                      frames  seconds  tracks                 speed changes"
-  puts "----                                      ------  -------  ------                 -------------"
-  results.each do |result|
-    seconds = result.seconds + margin_seconds
-    printf(
-      "%-40s %6d  %7d  %-21s %13d\n",
-      result.song.slug,
-      result.frames,
-      seconds,
-      format_track_frames(result.track_frames),
-      result.speed_changes.length
-    )
-    result.warnings.each { |warning| warn "warning: #{result.song.slug}: #{warning}" }
-  end
-
-  puts
-  puts "Suggested songs.mk entries:"
-  print_manifest_entries(results, margin_seconds)
-end
-
-def print_manifest_entries(results, margin_seconds)
-  results.each do |result|
-    puts "#{result.song.slug}_DURATION_SECONDS := #{result.seconds + margin_seconds}"
-  end
-end
-
-begin
-  options = parse_options
   manifest_path, generated_dir = ARGV
-  songs = CatalogLib.rom_songs(manifest_path)
-  results = songs.map { |song| DurationAnalyzer.new(song, generated_dir).analyze }
-
-  case options[:format]
-  when "table"
-    print_table(results, options[:margin_seconds])
-  when "manifest"
-    print_manifest_entries(results, options[:margin_seconds])
+  results = CatalogLib.rom_songs(manifest_path).map do |song|
+    DurationAnalyzer.new(song, generated_dir).analyze
   end
-rescue StandardError => e
-  warn "error: #{e.message}"
-  exit 1
+
+  puts "slug                                       ticks  seconds  channel loop ticks      speed changes"
+  results.each do |result|
+    tracks = result.track_frames.map { |n| n || "-" }.join("/")
+    printf("%-40s %7d  %7.2f  %-23s %12d\n", result.song.slug, result.frames,
+           result.frames / TICKS_PER_SECOND, tracks, result.speed_changes.length)
+  end
+  ticks = results.sum(&:frames)
+  printf("Total music: %d ticks (%.2f s)\n", ticks, ticks / TICKS_PER_SECOND)
 end

@@ -19,6 +19,7 @@ Run these from `music/mixcart/`:
 make
 make size-report
 make duration-report
+make verify-durations
 make verify
 make verify-diff
 make gbs
@@ -129,40 +130,30 @@ and B cancel/back actions, do not play a sound effect.
    WLA-GB projects. RGBASM is the default.
 6. Use the generic visualizer by default. Add visualizer hook fields only when
    the song has a custom visualizer ready.
-7. Run `make duration-report` and copy the suggested
-   `<slug>_DURATION_SECONDS` value into `songs.mk`, unless a documented
-   listening pass shows the song needs a small musical-transition exception.
+7. Run `make duration-report` and `make verify-durations` to check the loop points.
 8. Run `make size-report`, `make verify`, and `make verify-diff`.
 9. Listen to the ROM in an emulator or on hardware before treating the song as
    convention-ready.
 
-## Refreshing Durations
+## Song timing
 
-When a source XM, instrument map, or song assembly file changes, run:
+Album and Shuffle play one complete pass of each song. Singles loops until
+you change songs. The build calculates the first loop point from the same
+converted patterns and speed changes used by the ROM. Changes to an XM
+automatically update the catalog on the next build.
 
-```sh
-make duration-report
-```
+`make duration-report` shows the length of each selected song in sound
+engine ticks, the first loop point on each channel and approximate seconds
+at the Game Boy refresh rate (about 59.73 Hz). Totals exclude pauses and
+screen changes. All active channels must agree on a loop point between
+1 and 65,535 ticks.
 
-The report analyzes the generated song data that the compilation assembles. It
-simulates order flow, row timing, and speed commands, including songs that
-change speed during playback.
+`make verify-durations` plays the entire Album through wraparound in PyBoy.
+It counts calls to the sound engine and checks that no song restarts early.
+A second run holds the counter for one extra update per song in emulator
+memory. Each active channel must enter its loop on that exact update.
+Use the same `SONGS` or `PLAYLIST` option as for the build to test a subset.
 
-By default, the Makefile applies `DURATION_MARGIN_SECONDS ?= -1`, so suggested
-durations advance about one second before the detected loop point. Override it
-only when intentionally recalibrating:
-
-```sh
-make duration-report DURATION_MARGIN_SECONDS=0
-```
-
-After updating any `*_DURATION_SECONDS` values, run:
-
-```sh
-make verify
-```
-
-Manual listening is useful for checking whether the transition feels right, but
-stopwatch timing should not be the source of truth. If a song is designed as a
-seamless loop and the default margin cuts the phrase short, keep a documented
-per-song override in `songs.mk`.
+The short test cartridge in `make verify` uses
+`SONG_DURATION_TICKS_OVERRIDE=61` to exercise transitions quickly. Omit
+this test override for listening and for `make verify-durations`.

@@ -46,8 +46,8 @@ not by duplicating the whole program.
   Previous Song and Next Song immediately start the adjacent song for the active
   playback mode, and Quit exits to the root menu for `ALBUM`/`SHUFFLE` or the
   song list for `SINGLES`.
-- `ALBUM` and `SHUFFLE` auto-advance by per-song duration metadata from
-  `songs.mk`; version 1 does not infer song endings from order-loop wraparound.
+- `ALBUM` and `SHUFFLE` auto-advance by per-song tick counts computed from
+  the converted order and pattern data at build time.
 - Version 1 uses the generic channel-indicator visualization shared by many
   standalone projects. Custom per-song visualizations come later.
 - Version 1 should not copy per-song visualization assets. The priority is
@@ -201,7 +201,7 @@ visitor-facing convention use. They should not show the song list between songs.
 - The shuffle PRNG can be seeded from input timing and `DIV`/timer state. The
   exact order does not need to be reproducible.
 - Avoid immediate repeats across shuffle-bag boundaries when practical.
-- A song in `ALBUM` or `SHUFFLE` advances when its manifest duration expires.
+- A song in `ALBUM` or `SHUFFLE` advances when its catalog countdown expires.
   Do not try to infer an end-of-song event from pattern/order wraparound for
   version 1. The song conversion output currently loops by order commands, and
   wrap detection through pattern-row callbacks would be fragile.
@@ -752,7 +752,6 @@ Current manifest excerpt:
 ```text
 SONGS := super-mario-land ribbon eh-eh-nothing-else-i-can-say \
     save-your-tears cyndi-lauper-medley a-few-knights-in-gerudo-valley
-DEFAULT_SONG_DURATION_SECONDS ?= 90
 
 super-mario-land_SOURCE := ../super-mario-land
 super-mario-land_XM := SONG.XM
@@ -762,7 +761,6 @@ super-mario-land_MAIN_ASM := main.s
 super-mario-land_PREFIX := super_mario_land
 super-mario-land_BANK := 1
 super-mario-land_TITLE := SUPER MARIO LAND
-super-mario-land_DURATION_SECONDS := 198
 
 ribbon_SOURCE := ../ribbon
 ribbon_XM := SONG.XM
@@ -772,7 +770,6 @@ ribbon_MAIN_ASM := main.s
 ribbon_PREFIX := ribbon
 ribbon_BANK := 2
 ribbon_TITLE := SAVE YOUR KISSES
-ribbon_DURATION_SECONDS := 158
 
 eh-eh-nothing-else-i-can-say_SOURCE := ../eh-eh-nothing-else-i-can-say
 eh-eh-nothing-else-i-can-say_XM := SONG.XM
@@ -782,32 +779,23 @@ eh-eh-nothing-else-i-can-say_MAIN_ASM := main.s
 eh-eh-nothing-else-i-can-say_PREFIX := eh_eh_nothing_else_i_can_say
 eh-eh-nothing-else-i-can-say_BANK := 13
 eh-eh-nothing-else-i-can-say_TITLE := EH EH NOTHING
-eh-eh-nothing-else-i-can-say_DURATION_SECONDS := 149
 ```
 
-`*_DURATION_SECONDS` controls auto-advance timing for `ALBUM` and `SHUFFLE`.
-If a song omits it, the catalog generator should use
-`DEFAULT_SONG_DURATION_SECONDS`. The generated frame count can use
-`seconds * 60`; exact wall-clock precision is not required for convention
-playback. The generated frame count must fit in a 16-bit countdown value; the
-build should fail if `seconds * 60 > 65535`.
+The generator simulates the converted order, row timing and speed commands.
+The first backward order jump starts the next pass. Its zero-based update
+index is the number of ticks to play. All active channels must agree, and
+the count must fit the 16-bit range 1 through 65,535. The ROM consumes that
+many updates without executing the first row of the loop.
 
-Durations should be maintained with `make duration-report`, which analyzes the
-generated song data that the compilation actually assembles. The analyzer should
-simulate the shared engine's order, pattern-row, and speed-command behavior well
-enough to report the first loop point for each song, including songs that change
-speed during playback. The Makefile applies `DURATION_MARGIN_SECONDS ?= -1` by
-default so auto-advance happens just before the loop point instead of after the
-first repeated second. Manual listening is still useful to check the musical
-transition, but stopwatch timing should not be the source of truth. If a song is
-designed as a seamless loop and the default margin cuts the phrase short, keep a
-documented per-song override in `songs.mk`.
+`make duration-report` uses the same analyzer and shows seconds for
+convenience. `make verify-durations` checks a full Album including wrap,
+then probes the actual order jumps by allowing an extra tick in PyBoy.
 
 Generated catalog data in assembly should include:
 
 - display title pointer
 - optional display subtitle pointer
-- automatic playback duration in frames, preferably as a 16-bit countdown value
+- automatic playback duration in ticks as a 16-bit countdown value
 - ROM bank number
 - song descriptor pointer, such as `super_mario_land_song`
 - wave RAM pointer
@@ -877,12 +865,13 @@ executing hook code from ROMX.
     advancement.
 18. In the VBlank handler, after `FlushVramBuffer` and input polling, select
     the active song bank and call `UpdateSound`.
-19. In the Play Mode state handler, call the selected visualizer's `update`
-    hook. The default generic update queues the channel indicator for the next
+19. In `ALBUM` or `SHUFFLE`, count each music update exactly once,
+    including the update before handling a pause. Initialization and paused
+    frames consume no ticks. At zero, schedule the next song and stop
+    updating the old one before the next VBlank.
+20. During continued playback, call the selected visualizer's `update` hook.
+    The default generic update queues the channel indicator for the next
     VBlank flush.
-20. In `ALBUM` or `SHUFFLE`, decrement the auto-advance countdown once per Play
-    Mode frame. Do not decrement while paused. When it reaches zero, advance to
-    the next song for the active playback mode.
 
 ### Pause
 
@@ -1009,7 +998,7 @@ The Makefile should expose `SONGS_PER_PAGE`. The current default is
 `make verify` should build a dedicated one-song-per-page fixture in
 `build/verify-paging/` for page-transition coverage.
 The Makefile should also expose a verifier-only duration override, such as
-`SONG_DURATION_SECONDS_OVERRIDE=1`, and `make verify` should build a dedicated
+`SONG_DURATION_TICKS_OVERRIDE=61`, and `make verify` should build a dedicated
 short-duration fixture in `build/verify-auto/` so `ALBUM` auto-advance,
 `SHUFFLE` bag behavior, and pause-menu Previous/Next Song can be tested in a
 bounded number of frames.
@@ -1025,7 +1014,8 @@ Expected build steps:
    `xm2gb --label-prefix`.
 5. Generate namespaced per-song assembly from the source `song.s`, and extract
    `<prefix>_wave_ram` from the source `main.s` `DefaultWavRam` table.
-6. Assemble fixed code and generated song bank code with `rgbasm`.
+6. Calculate the loop points, generate the catalog and assemble fixed code
+   and generated song bank code with `rgbasm`.
 7. Link with `rgblink -n Mixcart.sym -m Mixcart.map`.
 8. Fix and pad with
    `rgbfix -v -p 0xFF -m MBC5 -t "MIXCART" Mixcart.gb`.
@@ -1064,7 +1054,7 @@ The build should fail if:
 - two selected songs use the same `SNOWBRO NNN` release number
 - `SONGS` is not ordered by selected projects' `SNOWBRO NNN` release numbers
 - a menu title is too long for one menu row
-- a song duration converts to more than 65535 frames
+- active channels disagree on duration or have no loop within 1..65535 ticks
 - `SONGS_PER_PAGE` is zero or larger than the supported visible row count
 - a song bank overflows
 - fixed-bank code overflows

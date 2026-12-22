@@ -11,7 +11,6 @@ Song = Struct.new(
   :prefix,
   :bank,
   :title,
-  :duration_seconds,
   :visualizer_bank,
   :visualizer_init,
   :visualizer_update,
@@ -35,9 +34,7 @@ module CatalogLib
     end
 
     slugs = fetch(vars, "SONGS", "manifest").split(/\s+/)
-    default_duration_seconds = Integer(vars.fetch("DEFAULT_SONG_DURATION_SECONDS", "90"), 10)
     slugs.map do |slug|
-      duration_seconds = Integer(vars.fetch("#{slug}_DURATION_SECONDS", default_duration_seconds.to_s), 10)
       Song.new(
         slug: slug,
         source: fetch(vars, "#{slug}_SOURCE", slug),
@@ -49,7 +46,6 @@ module CatalogLib
         prefix: fetch(vars, "#{slug}_PREFIX", slug),
         bank: Integer(fetch(vars, "#{slug}_BANK", slug), 10),
         title: fetch(vars, "#{slug}_TITLE", slug),
-        duration_seconds: duration_seconds,
         visualizer_bank: Integer(vars.fetch("#{slug}_VISUALIZER_BANK", "0"), 10),
         visualizer_init: vars.fetch("#{slug}_VISUALIZER_INIT", "GenericVisualizerInit"),
         visualizer_update: vars.fetch("#{slug}_VISUALIZER_UPDATE", "GenericVisualizerUpdate"),
