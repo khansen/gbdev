@@ -22,6 +22,12 @@ Test:
     ldh [rNR52], a
     ld hl, SilentSong
     call StartSong
+    ; Select long LFSR mode and seed NR43 with a nonzero register value
+    ; so omitting the first render cannot produce a false pass.
+    xor a
+    ld [wTracks + 3 * Track_SIZEOF + Track_Square_DutyCtrl], a
+    ld a, $77
+    ldh [rNR43], a
     ; First exercise the exact idle period installed by StartSong.
     call RenderChannel4
     ldh a, [rNR43]
