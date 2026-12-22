@@ -1194,7 +1194,9 @@ endc
     rla
     sla c
     rla
-    add a, LOW(NR43Values)
+    ; Bits 5..10 of the 11-bit period. StartSong uses $7fff until the
+    ; first note, and effects can also leave upper bits set.
+    and a, $3f
     ld e, a
     ld d, HIGH(NR43Values)
     ld a, [de]
@@ -2008,6 +2010,7 @@ db $00,$00,$01,$02,$03,$04,$05,$06,$07,$08,$09,$0A,$0B,$0C,$0D,$0E
 db $00,$01,$02,$03,$04,$05,$06,$07,$08,$09,$0A,$0B,$0C,$0D,$0E,$0F
 
 NR43Values:
+assert LOW(NR43Values) == 0
 db $f7,$f3,$e5,$d7,$e3,$d5,$e2,$c7 ; 0-7
 db $d3,$c5,$d2,$b7,$b6,$b5,$d1,$a7 ; 8-15
 db $a6,$a5,$c1,$97,$a3,$95,$a2,$87 ; 16-23
@@ -2016,6 +2019,8 @@ db $66,$65,$81,$57,$63,$55,$71,$47 ; 32-39
 db $53,$45,$52,$37,$43,$35,$60,$27 ; 40-47
 db $33,$25,$41,$17,$16,$15,$14,$07 ; 48-55
 db $13,$05,$04,$03,$02,$01,$00,$00 ; 56-63
+
+assert @ - NR43Values == 64
 
 ; ProTracker sine table
 VibratoTable:
