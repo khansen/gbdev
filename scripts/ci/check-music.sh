@@ -13,16 +13,7 @@ echo "Checking the GBS playback library"
 # The standalone tests allow local builds without libgme. CI requires playback.
 PYTHONPATH=lib/gb/tools python3 -c 'from gbs_audio import load_gme; load_gme()'
 
-echo "Regenerating tracked Game Boy song data"
-for project in music/*/Makefile; do
-    grep -q '/rom-start.mk' "$project" || continue
-    dir=$(dirname "$project")
-    git ls-files --error-unmatch -- "$dir/song.inc" >/dev/null
-    make -s -B -C "$dir" song.inc
-done
-git diff --exit-code HEAD -- 'music/*/song.inc'
-
-echo "Checking standalone ROMs, startup timing and sound effects"
+echo "Checking song regeneration, standalone ROMs, startup timing and sound effects"
 python3 lib/gb/tools/verify_cut.py
 python3 lib/gb/tools/verify_noise.py
 python3 lib/gb/tools/test_rom_delay.py -v

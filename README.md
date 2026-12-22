@@ -19,8 +19,8 @@ timing, playback against standalone builds, and custom ROM and GBS playlists.
 To repeat these checks locally, use a clean checkout with the Game Boy
 build tools below, activate a Python environment with PyBoy and NumPy,
 and install Game Music Emu. If Python cannot find it, set `LIBGME` to the
-shared library path. Run the script from the repository root. It rewrites
-the generated `song.inc` files and fails if they differ from Git.
+shared library path. Run the script from the repository root. It regenerates
+`song.inc` in disposable copies and checks it against the tracked files.
 
 ## How to build the projects
 

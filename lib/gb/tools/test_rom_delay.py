@@ -70,9 +70,14 @@ class RomDelayTest(unittest.TestCase):
                 project = Path(tmp) / "music" / source.name
                 (Path(tmp) / "lib").symlink_to(ROOT / "lib", target_is_directory=True)
                 for rel in subprocess.check_output(["git", "ls-files", "-z"], cwd=source).decode().split("\0"):
-                    if rel:
+                    if rel and rel != "song.inc":
                         (project / rel).parent.mkdir(parents=True, exist_ok=True)
                         shutil.copyfile(source / rel, project / rel)
+                # Start without the tracked include so a missing generation rule
+                # fails even when the checkout already contains song.inc.
+                build(project, "song.inc")
+                self.assertEqual((source / "song.inc").read_bytes(), (project / "song.inc").read_bytes(),
+                                 f"{source.name}: regenerate song.inc with make -B song.inc")
                 build(project, "ROM_START_DELAY=0")
                 rom, = project.glob("*.gb")
                 baseline = rom.read_bytes()
