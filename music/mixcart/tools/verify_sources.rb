@@ -68,7 +68,7 @@ end
 
 SUPPORTED_SOURCE_ASSEMBLERS = ["rgbasm", "wla-gb"].freeze
 
-songs = CatalogLib.load_manifest(project_root + manifest_path)
+songs = CatalogLib.rom_songs(project_root + manifest_path)
 prefix_owners = {}
 bank_owners = {}
 release_number_owners = {}
@@ -131,7 +131,7 @@ begin
   end
 
   sorted_release_numbers = release_numbers.sort_by { |_slug, number| number }
-  unless release_numbers == sorted_release_numbers
+  unless ENV.key?("MIXCART_ROM_SONGS") || release_numbers == sorted_release_numbers
     expected_order = sorted_release_numbers.map do |slug, number|
       "#{format('%03d', number)} #{slug}"
     end.join(", ")

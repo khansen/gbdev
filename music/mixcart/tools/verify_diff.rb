@@ -109,7 +109,7 @@ shared_gb_lib = (project_root + "../../lib/gb").expand_path
 standalone_build_root = project_root + "build/verify-standalone"
 begin
   repo_root = git_repo_root(project_root)
-  songs = CatalogLib.load_manifest(manifest_path)
+  songs = CatalogLib.rom_songs(manifest_path)
 
   selected_songs =
     if requested_slugs.empty?

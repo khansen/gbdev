@@ -1,0 +1,152 @@
+"""Build custom cartridges in disposable copies, including a partial checkout."""
+
+import os
+import shutil
+import struct
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+class PlaylistTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.project = self.root / "music/mixcart"
+        self.rom = self.project / "build/Mixcart.gb"
+        self.playlist = self.root / "today's songs.txt"
+        self.env = os.environ.copy()
+        for key in ("MAKEFLAGS", "MFLAGS", "MAKEOVERRIDES", "GNUMAKEFLAGS", "GBS_SONGS"):
+            self.env.pop(key, None)
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+
+    def copy_sources(self, *projects):
+        files = subprocess.check_output(
+            ["git", "ls-files", "-z", "--", "lib/gb", "music/mixcart", *projects], cwd=ROOT
+        )
+        for name in files.decode().split("\0"):
+            if name:
+                dest = self.root / name
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / name, dest)
+        subprocess.run(["git", "add", "lib", "music"], cwd=self.root, check=True)
+
+    def make(self, *args, fail=False):
+        result = subprocess.run(["make", "-s", "-j4", *args], cwd=self.project,
+                                env=self.env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        self.assertEqual(result.returncode != 0, fail, result.stdout)
+        return result.stdout
+
+    def catalog(self, rom=None):
+        # Read the linked ROM, so a fresh catalog.inc beside a stale ROM fails.
+        rom = rom or self.rom
+        data = rom.read_bytes()
+        symbols = {}
+        for line in rom.with_suffix(".sym").read_text().splitlines():
+            if line.startswith("00:"):
+                addr, name = line.split()
+                symbols[name] = int(addr[3:], 16)
+        start, end = symbols["SongCatalog"], symbols["SongCatalogEnd"]
+        self.assertEqual((end - start) % 14, 0)
+        return [struct.unpack_from("<BH", data, offset) for offset in range(start, end, 14)]
+
+    def test_partial_checkout(self):
+        self.copy_sources("music/ice-cap-zone", "music/risa-furanku-420")
+        option = f"PLAYLIST={self.playlist}"
+        self.playlist.write_bytes(b"risa-furanku-420\r\n\r\nice-cap-zone\r\n")
+        self.make("-n", option)
+        self.assertFalse(self.rom.parent.exists())
+        self.make(option, "all", "gbs", "GBS_SONGS=ice-cap-zone")
+        self.assertEqual(self.catalog(), [(25, 274 * 60), (5, 125 * 60)])
+        self.assertEqual(self.rom.with_suffix(".gbs").read_bytes()[4], 1)
+        original = self.rom.read_bytes()
+        for setting in (option, "SONGS=ice-cap-zone"):
+            self.assertIn("GBS_SONGS", self.make("clean", "gbs", setting, fail=True))
+            self.assertEqual(self.rom.read_bytes(), original)
+        report = self.make(option, "duration-report")
+        self.assertLess(report.index("risa-furanku-420"), report.index("ice-cap-zone"))
+        self.assertNotIn("super-mario-land", report)
+
+        # Make 3.81 has one-second timestamp resolution.
+        self.playlist.write_text("ice-cap-zone\nrisa-furanku-420\n")
+        self.make(option)
+        self.assertEqual(self.catalog(), [(5, 125 * 60), (25, 274 * 60)])
+        self.make("SONGS=ice-cap-zone")
+        self.assertEqual(self.catalog(), [(5, 125 * 60)])
+        self.make("SONGS=risa-furanku-420 ice-cap-zone")
+        self.assertEqual(self.rom.read_bytes(), original)
+
+        for contents in ("", "  \n", "ice-cap-zone\nice-cap-zone", "ice-cap-zn", "ice-cap-zone risa-furanku-420"):
+            self.playlist.write_text(contents)
+            self.make(option, fail=True)
+            self.assertEqual(self.rom.read_bytes(), original)
+        self.playlist.unlink()
+        for args in [(option,), ("SONGS=",), ("SONGS=ice-cap-zone ice-cap-zone",),
+                     ("SONGS=unknown",), (option, "SONGS=ice-cap-zone"),
+                     ("SONGS=ice-cap-zone", "RGBFIX=false"), ("SONGS=ice-cap-zone", "RGBLINK=false")]:
+            self.make(*args, fail=True)
+            self.assertEqual(self.rom.read_bytes(), original)
+        self.assertFalse(list(self.rom.parent.glob(".link.*")))
+
+    def test_verify_keeps_selection(self):
+        self.copy_sources("music/ice-cap-zone", "music/risa-furanku-420")
+        self.playlist.write_text("ice-cap-zone\n")
+        # Test the three linked fixtures without depending on PyBoy. Simulate
+        # saving a new list when the main ROM reaches the playback verifier.
+        python = self.root / "venv/bin/python"
+        python.parent.mkdir(parents=True)
+        python.write_text(
+            '#!/bin/sh\n'
+            'if [ "$1" = tools/verify_playback.py ]; then\n'
+            '  echo risa-furanku-420 > "$PLAYLIST"\n'
+            'fi\n'
+        )
+        python.chmod(0o755)
+        option = f"PLAYLIST={self.playlist}"
+        self.make("verify", option, f"VENV={python.parent.parent}")
+        self.assertEqual(self.playlist.read_text(), "risa-furanku-420\n")
+        for subdir in (".", "verify-paging", "verify-auto"):
+            linked = self.rom.parent / subdir / self.rom.name
+            self.assertEqual([bank for bank, _ in self.catalog(linked)], [5])
+        self.make(option)
+        self.assertEqual([bank for bank, _ in self.catalog()], [25])
+
+    def test_non_file_destinations(self):
+        self.copy_sources("music/ice-cap-zone")
+        self.rom.parent.mkdir()
+        destination = self.root / "keep"
+        destination.write_bytes(b"keep")
+        for suffix in (".gb", ".sym", ".map"):
+            path = self.rom.with_suffix(suffix)
+            path.mkdir()
+            self.make("SONGS=ice-cap-zone", fail=True)
+            path.rmdir()  # No output moved inside the directory.
+            for target in (destination, self.root / "missing"):
+                path.symlink_to(target)
+                self.make("SONGS=ice-cap-zone", fail=True)
+                self.assertTrue(path.is_symlink())
+                path.unlink()
+            self.assertEqual(destination.read_bytes(), b"keep")
+            self.assertFalse((self.root / "missing").exists())
+            self.assertFalse(list(self.rom.parent.glob(".link.*")))
+            self.assertFalse(any(self.rom.with_suffix(ext).exists() for ext in (".gb", ".sym", ".map")))
+
+    def test_restore_default(self):
+        self.copy_sources("music")
+        self.make()
+        original = self.rom.read_bytes()
+        count = len(self.catalog())
+        self.make("SONGS=ice-cap-zone", "all", "gbs")
+        self.assertEqual(len(self.catalog()), 1)
+        self.assertEqual(self.rom.with_suffix(".gbs").read_bytes()[4], count)
+        self.make()
+        self.assertEqual(self.rom.read_bytes(), original)
+
+
+if __name__ == "__main__":
+    unittest.main()

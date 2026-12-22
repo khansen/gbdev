@@ -9,7 +9,7 @@ unless [3, 4].include?(ARGV.length)
 end
 
 manifest_path, songs_per_page_text, output_path, duration_override_text = ARGV
-songs = CatalogLib.load_manifest(manifest_path)
+songs = CatalogLib.rom_songs(manifest_path)
 songs_per_page = Integer(songs_per_page_text, exception: false)
 duration_override = if duration_override_text && !duration_override_text.empty?
                       Integer(duration_override_text, exception: false)

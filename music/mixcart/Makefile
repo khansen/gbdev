@@ -33,15 +33,41 @@ SOUND_ENGINE_OBJS := \
 SOUND_ENGINE_S := $(SHARED_ENGINE_DIR)/sound-engine.s
 SOUND_ENGINE_INC := $(SHARED_ENGINE_DIR)/sound-engine.inc
 
-# Make and the ROM catalog generator must see the same manifest list.
-ifeq ($(origin SONGS),command line)
-$(error SONGS is defined by $(MANIFEST). Use GBS_SONGS for a custom GBS playlist)
-endif
 include $(MANIFEST)
 
-SONG_OBJS := $(foreach song,$(SONGS),$(GENERATED_DIR)/$(song).o)
-SONG_INCS := $(foreach song,$(SONGS),$(GENERATED_DIR)/$(song).inc)
-SONG_SOURCE_FILES := $(foreach song,$(SONGS),\
+# Validate before using any user-supplied name in a rule. Only the selected
+# projects become prerequisites. GBS builds read the full manifest separately.
+ROM_OPTION :=
+ifeq ($(origin SONGS),command line)
+ROM_OPTION := SONGS
+endif
+ifeq ($(origin PLAYLIST),command line)
+ROM_OPTION += PLAYLIST
+endif
+ROM_OPTION := $(strip $(ROM_OPTION))
+ifneq ($(word 2,$(ROM_OPTION)),)
+$(error Specify either SONGS or PLAYLIST, not both)
+endif
+ifneq ($(ROM_OPTION),)
+ifneq ($(filter gbs verify-gbs,$(MAKECMDGOALS)),)
+ifeq ($(filter-out gbs verify-gbs clean verify-env FORCE,$(MAKECMDGOALS)),)
+$(error Use GBS_SONGS for a custom GBS playlist)
+endif
+endif
+quote = '$(subst ','"'"',$(1))'
+ROM_SONGS := $(shell $(RUBY) tools/read_playlist.rb $(MANIFEST) $(ROM_OPTION) $(call quote,$(value $(ROM_OPTION))))
+ifeq ($(ROM_SONGS),)
+$(error Invalid ROM playlist)
+endif
+export MIXCART_ROM_SONGS := $(ROM_SONGS)
+else
+ROM_SONGS := $(SONGS)
+unexport MIXCART_ROM_SONGS
+endif
+
+SONG_OBJS := $(foreach song,$(ROM_SONGS),$(GENERATED_DIR)/$(song).o)
+SONG_INCS := $(foreach song,$(ROM_SONGS),$(GENERATED_DIR)/$(song).inc)
+SONG_SOURCE_FILES := $(foreach song,$(ROM_SONGS),\
 	$($(song)_SOURCE)/Makefile \
 	$($(song)_SOURCE)/$($(song)_XM) \
 	$($(song)_SOURCE)/$($(song)_INSTRUMENTS) \
@@ -57,14 +83,27 @@ ROM := $(BUILD_DIR)/$(PROGRAM).gb
 MAP := $(BUILD_DIR)/$(PROGRAM).map
 SYM := $(BUILD_DIR)/$(PROGRAM).sym
 
-$(ROM): $(GENERATED_DIR)/sources.ok $(OBJS)
-	$(RGBLINK) -n $(SYM) -m $(MAP) -o $@ $(OBJS)
-	$(RGBFIX) -v -p 0xFF -m MBC5 -r 0 -t "MIXCART" $@
+# A playlist change can remove a prerequisite or replace catalog.inc within
+# one make timestamp tick. Always assemble the catalog and relink the ROM.
+# Keep the previous cartridge until the link and header fix both succeed.
+$(ROM): $(GENERATED_DIR)/sources.ok $(OBJS) FORCE
+	@set -e; \
+	for dest in "$@" "$(SYM)" "$(MAP)"; do \
+		if test -L "$$dest" || { test -e "$$dest" && ! test -f "$$dest"; }; then \
+			echo "Expected a regular file at $$dest" >&2; exit 1; \
+		fi; \
+	done; \
+	tmp=$$(mktemp -d "$(BUILD_DIR)/.link.XXXXXX"); \
+	trap 'rm -f "$$tmp/rom" "$$tmp/map" "$$tmp/sym"; rmdir "$$tmp"' EXIT; \
+	$(RGBLINK) -n "$$tmp/sym" -m "$$tmp/map" -o "$$tmp/rom" $(OBJS); \
+	$(RGBFIX) -v -p 0xFF -m MBC5 -r 0 -t "MIXCART" "$$tmp/rom"; \
+	mv "$$tmp/sym" $(SYM); mv "$$tmp/map" $(MAP); \
+	cmp -s "$$tmp/rom" "$@" || mv "$$tmp/rom" "$@"
 
 $(BUILD_DIR)/main.o: src/main.s $(SHARED_ENGINE_DIR)/hardware.inc $(SOUND_ENGINE_INC) \
 		src/ui/font.bin src/ui/ball.bin src/ui/udlr.bin \
 		src/ui/mute.bin \
-		$(GENERATED_DIR)/catalog.inc
+		$(GENERATED_DIR)/catalog.inc FORCE
 	mkdir -p $(BUILD_DIR)
 	$(RGBASM) $(RGBASM_INCLUDES) -I $(GENERATED_DIR)/ -o $@ $<
 
@@ -93,7 +132,7 @@ $(GENERATED_DIR)/$(1).inc: $($(1)_SOURCE)/$($(1)_XM) $($(1)_SOURCE)/$($(1)_INSTR
 	$(XM2GB) --label-prefix=$($(1)_PREFIX) --instruments-map=$($(1)_SOURCE)/$($(1)_INSTRUMENTS) $$< > $$@
 endef
 
-$(foreach song,$(SONGS),$(eval $(call SONG_RULES,$(song))))
+$(foreach song,$(ROM_SONGS),$(eval $(call SONG_RULES,$(song))))
 
 $(GENERATED_DIR)/sources.ok: $(MANIFEST) Makefile tools/verify_sources.rb tools/catalog_lib.rb $(SONG_SOURCE_FILES) FORCE
 	mkdir -p $(GENERATED_DIR)
@@ -121,12 +160,15 @@ verify-env:
 	@test -d $(VENV) || python3 -m venv $(VENV)
 	@$(VENV)/bin/python -c "import pyboy, numpy" 2>/dev/null || $(VENV)/bin/pip install -q pyboy numpy
 
+# Use the same validated selection for every fixture even if the file
+# changes while the first ROM is running. The child still validates SONGS.
+VERIFY_PLAYLIST := $(if $(filter PLAYLIST,$(ROM_OPTION)),ROM_OPTION=SONGS SONGS="$(ROM_SONGS)")
 verify: $(ROM) verify-env
 	@$(VENV)/bin/python tools/verify_playback.py $(ROM) --sym $(SYM)
-	@$(MAKE) BUILD_DIR=$(VERIFY_BUILD_DIR) SONGS_PER_PAGE=1 $(VERIFY_ROM)
+	@$(MAKE) $(VERIFY_PLAYLIST) BUILD_DIR=$(VERIFY_BUILD_DIR) SONGS_PER_PAGE=1 $(VERIFY_ROM)
 	@$(VENV)/bin/python tools/verify_playback.py $(VERIFY_ROM) --sym $(VERIFY_SYM) \
 		--expect-songs-per-page=1 --require-page-turn
-	@$(MAKE) BUILD_DIR=$(VERIFY_AUTO_BUILD_DIR) SONG_DURATION_SECONDS_OVERRIDE=1 \
+	@$(MAKE) $(VERIFY_PLAYLIST) BUILD_DIR=$(VERIFY_AUTO_BUILD_DIR) SONG_DURATION_SECONDS_OVERRIDE=1 \
 		$(VERIFY_AUTO_ROM)
 	@$(VENV)/bin/python tools/verify_playback.py $(VERIFY_AUTO_ROM) \
 		--sym $(VERIFY_AUTO_SYM) --require-auto-advance
@@ -143,8 +185,6 @@ GBS_BUILDER := tools/build_album.rb
 GBS_INPUTS := $(MANIFEST)
 include $(SHARED_ENGINE_DIR)/gbs.mk
 
-GBS_SONGS ?= $(SONGS)
-gbs verify-gbs: export GBS_SONGS := $(GBS_SONGS)
 .PHONY: verify-gbs
 verify-gbs: gbs
 	$(RUBY) $(GBS_BUILDER) --verify "$(GBS_OUTPUT)" $(MANIFEST)

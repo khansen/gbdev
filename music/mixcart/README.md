@@ -35,6 +35,44 @@ under `build/` for paging and short-duration auto-advance coverage.
 source files and compares their audio behavior against the matching compilation
 songs.
 
+## Build a custom cartridge
+
+For a recording, keep your running order in a text file outside the repo.
+Use one project name per line from the `SONGS` list in [songs.mk](songs.mk).
+For example, save the following in `$HOME/songs.txt`.
+
+```text
+live-and-learn
+welcome-to-paradise
+ribbon
+```
+
+From `music/mixcart/`, run these commands to build the ROM, check the
+timings and test playback for this selection.
+
+```sh
+make PLAYLIST="$HOME/songs.txt"
+make PLAYLIST="$HOME/songs.txt" duration-report
+make PLAYLIST="$HOME/songs.txt" verify
+```
+
+Album and Singles follow the file order. Shuffle draws from the same songs.
+Blank lines are ignored. Empty lists, duplicate entries and unknown names
+fail the build. Only the selected projects need to be present. Each keeps
+its assigned bank, so a shorter playlist can still produce a full-size ROM.
+
+For a quick build, pass the list directly instead of using a file.
+
+```sh
+make SONGS='live-and-learn welcome-to-paradise ribbon'
+```
+
+Both methods write `build/Mixcart.gb`. Copy it elsewhere to keep an edition.
+Repeat the same option with `size-report` or `verify-diff`. Running plain
+`make` restores the full cartridge. No clean step or edits to `songs.mk`
+are needed. To run the playlist build tests, use
+`python3 -B tools/test_playlists.py`.
+
 ## Build a multi-track GBS
 
 Run `make gbs` to create `build/Mixcart.gbs` with all 25 tracks in the
