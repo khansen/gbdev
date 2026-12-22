@@ -1,4 +1,4 @@
-# Game Boy Music Compilation Specification
+# Mixcart for Game Boy Specification
 
 ## Goal
 
@@ -361,7 +361,7 @@ song, regardless of the highlighted item.
 
 ## Version 1 Song Set
 
-The version 1 song set is the selected entries in `music/gb-compilation/songs.mk`.
+The version 1 song set is the selected entries in `music/mixcart/songs.mk`.
 The current edition contains the 24 tracked `rgbasm` Game Boy songs plus the
 explicit WLA-GB-compatible `risa-furanku-420` entry. Menu display titles are the
 manifest `*_TITLE` values, and each title must fit one 20-tile Game Boy row with
@@ -518,7 +518,7 @@ call `StopSound`, because `StopSound` clears active track state and would break
 Resume. The channel mute bits should remain unchanged so Resume restores the
 user's channel-toggle choices.
 
-The migrated GB music standalones and `gb-compilation` should assemble the
+The migrated GB music standalones and `mixcart` should assemble the
 shared engine with `-D NO_SONG_SPEED_ADJUSTMENT`. The older standalone engines
 used the XM song speed directly; omitting this define decrements the initial
 song speed and makes affected songs play too fast. Projects that intentionally
@@ -618,7 +618,7 @@ lib/gb/
   sound-engine.s
   sound-engine.inc
 
-music/gb-compilation/
+music/mixcart/
   SPEC.md
   Makefile
   songs.mk
@@ -1025,9 +1025,9 @@ Expected build steps:
 5. Generate namespaced per-song assembly from the source `song.s`, and extract
    `<prefix>_wave_ram` from the source `main.s` `DefaultWavRam` table.
 6. Assemble fixed code and generated song bank code with `rgbasm`.
-7. Link with `rgblink -n Notube4meMusic.sym -m Notube4meMusic.map`.
+7. Link with `rgblink -n Mixcart.sym -m Mixcart.map`.
 8. Fix and pad with
-   `rgbfix -v -p 0xFF -m MBC5 -t "NOTUBE4ME MUSIC" Notube4meMusic.gb`.
+   `rgbfix -v -p 0xFF -m MBC5 -t "MIXCART" Mixcart.gb`.
 9. For `make duration-report`, generate the selected songs' `.inc` files and
    run the offline duration analyzer against `build/generated/`.
 10. For `make verify`, create `build/venv` when missing, install the PyBoy/numpy
@@ -1073,7 +1073,7 @@ The build should fail if:
 Standalone ROMs are currently padded to 32 KiB by `rgbfix -p 0xFF`, so their
 file size alone does not show real code/data usage.
 
-Implementation should inspect `Notube4meMusic.map` after linking and report:
+Implementation should inspect `Mixcart.map` after linking and report:
 
 - total fixed-bank usage
 - usage per song bank
@@ -1128,7 +1128,7 @@ Version 1 is acceptable when:
 - Starting a previously played song again after playing a different song
   selects the correct bank and does not inherit channel mute state.
 - The final ROM header identifies an MBC cartridge, not ROM-only.
-- `Notube4meMusic.map` shows song data in `ROMX`, not `ROM0`.
+- `Mixcart.map` shows song data in `ROMX`, not `ROM0`.
 - `make verify` boots the default ROM and the one-song-per-page paging fixture
   headlessly. Together, they should check playback advancement, root-menu
   selection, song-list selection, page transitions, returning from Play Mode to

@@ -1,4 +1,4 @@
-# Notube4me Music Compilation
+# Mixcart for Game Boy
 
 This project builds the Game Boy music compilation ROM from the tracked
 source-of-truth song projects in `music/`.
@@ -13,7 +13,7 @@ source-of-truth song projects in `music/`.
 
 ## Common Commands
 
-Run these from `music/gb-compilation/`:
+Run these from `music/mixcart/`:
 
 ```sh
 make
@@ -24,7 +24,7 @@ make verify-diff
 make clean
 ```
 
-`make` writes the ROM to `build/Notube4meMusic.gb`.
+`make` writes the ROM to `build/Mixcart.gb`.
 
 `make verify` runs the headless playback checks. It also builds fixture ROMs
 under `build/` for paging and short-duration auto-advance coverage.

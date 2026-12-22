@@ -1,6 +1,6 @@
 .DELETE_ON_ERROR:
 
-PROGRAM := Notube4meMusic
+PROGRAM := Mixcart
 BUILD_DIR := build
 GENERATED_DIR := $(BUILD_DIR)/generated
 VENV := $(BUILD_DIR)/venv
@@ -55,7 +55,7 @@ SYM := $(BUILD_DIR)/$(PROGRAM).sym
 
 $(ROM): $(GENERATED_DIR)/sources.ok $(OBJS)
 	$(RGBLINK) -n $(SYM) -m $(MAP) -o $@ $(OBJS)
-	$(RGBFIX) -v -p 0xFF -m MBC5 -r 0 -t "NOTUBE4ME MUSIC" $@
+	$(RGBFIX) -v -p 0xFF -m MBC5 -r 0 -t "MIXCART" $@
 
 $(BUILD_DIR)/main.o: src/main.s src/hardware.inc $(SOUND_ENGINE_INC) \
 		src/ui/font.bin src/ui/ball.bin src/ui/udlr.bin \
