@@ -1,19 +1,22 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-require_relative "catalog_lib"
+require_relative "analyze_durations"
 
 unless [3, 4].include?(ARGV.length)
-  warn "usage: #{$PROGRAM_NAME} <manifest.mk> <songs-per-page> <output.inc> [duration-override-seconds]"
+  warn "usage: #{$PROGRAM_NAME} <manifest.mk> <songs-per-page> <output.inc> [duration-override-ticks]"
   exit 64
 end
 
 manifest_path, songs_per_page_text, output_path, duration_override_text = ARGV
 songs = CatalogLib.rom_songs(manifest_path)
 songs_per_page = Integer(songs_per_page_text, exception: false)
-duration_override = if duration_override_text && !duration_override_text.empty?
-                      Integer(duration_override_text, exception: false)
-                    end
+if duration_override_text
+  unless duration_override_text.match?(/\A[1-9][0-9]{0,4}\z/) && duration_override_text.to_i <= 65_535
+    abort "duration override must be 1..65535 ticks: #{duration_override_text.inspect}"
+  end
+  duration_override = duration_override_text.to_i
+end
 
 max_title_length = 16
 max_songs_per_page = 12
@@ -25,18 +28,14 @@ end
 
 page_count = (songs.length + songs_per_page - 1) / songs_per_page
 
-songs.each do |song|
+durations = songs.map do |song|
   if song.title.length > max_title_length
     warn "#{song.slug} title is too long for the initial menu: #{song.title.inspect}"
     exit 1
   end
 
-  duration_seconds = duration_override || song.duration_seconds
-  duration_frames = duration_seconds * 60
-  if duration_frames < 1 || duration_frames > 65_535
-    warn "#{song.slug} duration must convert to 1..65535 frames: #{duration_seconds.inspect}"
-    exit 1
-  end
+  measured = DurationAnalyzer.new(song, File.dirname(output_path)).analyze.frames
+  duration_override || measured
 end
 
 lines = []
@@ -47,10 +46,9 @@ lines << "def SONGS_PER_PAGE equ #{songs_per_page}"
 lines << "def SONG_PAGE_COUNT equ #{page_count}"
 lines << ""
 lines << "SongCatalog:"
-songs.each do |song|
-  duration_seconds = duration_override || song.duration_seconds
+songs.each_with_index do |song, index|
   lines << "    db #{song.bank}"
-  lines << "    dw #{duration_seconds * 60}"
+  lines << "    dw #{durations.fetch(index)}"
   lines << "    dw #{song.prefix}_song"
   lines << "    dw #{song.prefix}_wave_ram"
   lines << "    db #{song.visualizer_bank}"

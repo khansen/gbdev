@@ -499,6 +499,28 @@ MainFunc_SinglesMenu:
     ret
 
 MainFunc_Play:
+    ; UpdateSound just ran. Count exactly this tick, including the one on
+    ; which Start is pressed. Setup and paused frames never enter here.
+    ldh a, [hPlaybackMode]
+    cp PLAYBACK_MODE_SINGLES
+    jr z, .input
+    ld hl, hAutoAdvanceFrames
+    ld a, [hli]
+    ld e, a
+    ld d, [hl]
+    dec de
+    ld a, d
+    ld [hld], a
+    ld [hl], e
+    or e
+    jr nz, .input
+    ; Start still opens Pause on the last tick. A zero counter then means
+    ; Resume should go directly to the next song.
+    ldh a, [hButtonsPressed]
+    bit PADB_START, a
+    jp nz, EnterPauseMode
+    jp AutoAdvance
+.input:
     ldh a, [hButtonsPressed]
     bit PADB_START, a
     jp nz, EnterPauseMode
@@ -523,8 +545,7 @@ MainFunc_Play:
 
 UpdatePlayModeFrame:
     call CallSelectedVisualizerUpdate
-    call PrintMasterVolumeValue
-    jp UpdateAutoAdvance
+    jp PrintMasterVolumeValue
 
 UpdateSoundFrame:
     ldh a, [hPlaybackActive]
@@ -555,37 +576,7 @@ UpdateMenuSfxOutput:
     jp z, SilenceSoundOutput
     jp StopSound
 
-UpdateAutoAdvance:
-    ldh a, [hPlaybackMode]
-    cp PLAYBACK_MODE_SINGLES
-    ret z
-
-    ; ALBUM and SHUFFLE advance by a per-song 16-bit frame countdown. There is
-    ; no reliable end-of-song callback because the converted order data loops.
-    ld hl, hAutoAdvanceFrames
-    ld a, [hli]
-    ld b, a
-    ld a, [hl]
-    or b
-    ret z
-
-    ld a, b
-    or a
-    jr nz, .dec_low
-    dec [hl]
-    dec hl
-    ld [hl], $ff
-    jr .check_done
-.dec_low:
-    dec hl
-    dec [hl]
-.check_done:
-    ld a, [hli]
-    ld b, a
-    ld a, [hl]
-    or b
-    ret nz
-
+AutoAdvance:
     call CallSelectedVisualizerTeardown
     call SelectNextPlaybackSong
     jp StartCurrentSong
@@ -1041,6 +1032,10 @@ ResumeCurrentSong:
     ldh [hMasterVol], a
     call HideWindow
     call UnpauseMusic
+    ld hl, hAutoAdvanceFrames
+    ld a, [hli]
+    or [hl]
+    jp z, AutoAdvance
     call RestoreSoundOutput
     ld a, MAIN_STATE_PLAY
     ldh [hMainState], a
@@ -1081,6 +1076,10 @@ QuitToMenu:
     ret
 
 StartCurrentSong:
+    ; Leave the final tick sounding until PlayInit silences it next VBlank.
+    ; Do not run the old song again while setting up its replacement.
+    xor a
+    ldh [hPlaybackActive], a
     call StopMenuChangeSfx
     call HideWindow
     call TurnOffLCD

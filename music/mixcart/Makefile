@@ -6,8 +6,6 @@ GENERATED_DIR := $(BUILD_DIR)/generated
 VENV := $(BUILD_DIR)/venv
 MANIFEST := songs.mk
 SONGS_PER_PAGE ?= 12
-SONG_DURATION_SECONDS_OVERRIDE ?=
-DURATION_MARGIN_SECONDS ?= -1
 SHARED_ENGINE_DIR := ../../lib/gb
 VERIFY_BUILD_DIR := $(BUILD_DIR)/verify-paging
 VERIFY_ROM := $(VERIFY_BUILD_DIR)/$(PROGRAM).gb
@@ -35,6 +33,14 @@ SOUND_ENGINE_INC := $(SHARED_ENGINE_DIR)/sound-engine.inc
 
 include $(MANIFEST)
 
+quote = '$(subst ','"'"',$(1))'
+ifdef SONG_DURATION_SECONDS_OVERRIDE
+$(error Use SONG_DURATION_TICKS_OVERRIDE in playback ticks)
+endif
+ifneq ($(origin SONG_DURATION_TICKS_OVERRIDE),undefined)
+DURATION_ARG := $(call quote,$(value SONG_DURATION_TICKS_OVERRIDE))
+endif
+
 # Validate before using any user-supplied name in a rule. Only the selected
 # projects become prerequisites. GBS builds read the full manifest separately.
 ROM_OPTION :=
@@ -54,7 +60,6 @@ ifeq ($(filter-out gbs verify-gbs clean verify-env FORCE,$(MAKECMDGOALS)),)
 $(error Use GBS_SONGS for a custom GBS playlist)
 endif
 endif
-quote = '$(subst ','"'"',$(1))'
 ROM_SONGS := $(shell $(RUBY) tools/read_playlist.rb $(MANIFEST) $(ROM_OPTION) $(call quote,$(value $(ROM_OPTION))))
 ifeq ($(ROM_SONGS),)
 $(error Invalid ROM playlist)
@@ -138,12 +143,12 @@ $(GENERATED_DIR)/sources.ok: $(MANIFEST) Makefile tools/verify_sources.rb tools/
 	mkdir -p $(GENERATED_DIR)
 	$(RUBY) tools/verify_sources.rb $(MANIFEST) $@
 
-$(GENERATED_DIR)/catalog.inc: $(MANIFEST) Makefile tools/generate_catalog_asm.rb tools/catalog_lib.rb FORCE
+$(GENERATED_DIR)/catalog.inc: $(MANIFEST) Makefile tools/generate_catalog_asm.rb \
+		tools/catalog_lib.rb tools/analyze_durations.rb $(SONG_INCS) FORCE
 	mkdir -p $(GENERATED_DIR)
-	$(RUBY) tools/generate_catalog_asm.rb $(MANIFEST) $(SONGS_PER_PAGE) $@ \
-		$(SONG_DURATION_SECONDS_OVERRIDE)
+	$(RUBY) tools/generate_catalog_asm.rb $(MANIFEST) $(SONGS_PER_PAGE) $@ $(DURATION_ARG)
 
-.PHONY: all clean duration-report size-report verify verify-diff verify-env FORCE
+.PHONY: all clean duration-report size-report verify verify-durations verify-diff verify-env FORCE
 
 FORCE:
 
@@ -153,8 +158,7 @@ size-report: $(ROM)
 	$(RUBY) tools/report_sizes.rb $(MAP)
 
 duration-report: $(SONG_INCS)
-	$(RUBY) tools/analyze_durations.rb \
-		--margin-seconds=$(DURATION_MARGIN_SECONDS) $(MANIFEST) $(GENERATED_DIR)
+	$(RUBY) tools/analyze_durations.rb $(MANIFEST) $(GENERATED_DIR)
 
 verify-env:
 	@test -d $(VENV) || python3 -m venv $(VENV)
@@ -168,10 +172,13 @@ verify: $(ROM) verify-env
 	@$(MAKE) $(VERIFY_PLAYLIST) BUILD_DIR=$(VERIFY_BUILD_DIR) SONGS_PER_PAGE=1 $(VERIFY_ROM)
 	@$(VENV)/bin/python tools/verify_playback.py $(VERIFY_ROM) --sym $(VERIFY_SYM) \
 		--expect-songs-per-page=1 --require-page-turn
-	@$(MAKE) $(VERIFY_PLAYLIST) BUILD_DIR=$(VERIFY_AUTO_BUILD_DIR) SONG_DURATION_SECONDS_OVERRIDE=1 \
+	@$(MAKE) $(VERIFY_PLAYLIST) BUILD_DIR=$(VERIFY_AUTO_BUILD_DIR) SONG_DURATION_TICKS_OVERRIDE=61 \
 		$(VERIFY_AUTO_ROM)
 	@$(VENV)/bin/python tools/verify_playback.py $(VERIFY_AUTO_ROM) \
 		--sym $(VERIFY_AUTO_SYM) --require-auto-advance
+
+verify-durations: $(ROM) verify-env
+	@$(VENV)/bin/python tools/verify_durations.py $(ROM)
 
 verify-diff: $(ROM) verify-env tools/verify_diff.rb
 	@$(RUBY) tools/verify_diff.rb $(MANIFEST) $(ROM) $(SYM) $(VENV)/bin/python

@@ -1210,6 +1210,7 @@ def enter_pause(
     release_button(pyboy, "start")
     tick_frames(pyboy, 12)
     wait_for_state(pyboy, addrs["hMainState"], MAIN_STATE_PAUSE)
+    paused_timer = read_word(pyboy, addrs["hAutoAdvanceFrames"])
     require(
         read_mem(pyboy, addrs["hPauseMasterVol"]) == paused_master_volume,
         f"{label} pause did not save hMasterVol",
@@ -1233,6 +1234,7 @@ def enter_pause(
     tick_frames(pyboy, AUDIO_SETTLE_FRAMES)
     silence_limit = max(0.1, playing_rms * 0.05)
     pause_rms, nonzero_ratio = require_silent_audio(pyboy, args.audio_frames, silence_limit, f"{label} pause")
+    require(read_word(pyboy, addrs["hAutoAdvanceFrames"]) == paused_timer, f"{label} timer advanced while paused")
     require(music_cursors(pyboy, addrs["wTracks"]) == paused_cursor, f"{label} cursor advanced while paused")
     ok(
         f"{label} pause",
@@ -1637,7 +1639,7 @@ def verify_shuffle_mode(
 
 def verify_auto_modes(pyboy, addrs: dict[str, int], banks: list[int], args: argparse.Namespace) -> None:
     durations = catalog_durations(pyboy, addrs)
-    require(all(duration == 60 for duration in durations), "auto fixture must use 1-second song durations")
+    require(all(duration == 61 for duration in durations), "auto fixture must use 61-tick song durations")
     require_root_menu(pyboy, addrs, "auto root")
     if len(banks) == 1:
         for option, mode in ((ROOT_OPTION_ALBUM, PLAYBACK_MODE_ALBUM),
