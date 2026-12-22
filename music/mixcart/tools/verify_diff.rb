@@ -86,14 +86,6 @@ def run(*args)
   raise "command failed with status #{$CHILD_STATUS.exitstatus}: #{args.shelljoin}" unless ok
 end
 
-def capture(*args)
-  puts "+ #{args.shelljoin}"
-  stdout, status = Open3.capture2(*args)
-  raise "command failed with status #{status.exitstatus}: #{args.shelljoin}" unless status.success?
-
-  stdout
-end
-
 def copy_source_tree(repo_root, tracked_files, source_dir, destination_dir)
   FileUtils.rm_rf(destination_dir)
   FileUtils.mkdir_p(destination_dir)
@@ -107,21 +99,6 @@ def copy_source_tree(repo_root, tracked_files, source_dir, destination_dir)
     FileUtils.mkdir_p(target.dirname)
     FileUtils.cp(repo_root + rel, target)
   end
-end
-
-def rgbds_song_inc_to_wla(source)
-  source.lines.map do |line|
-    line.sub(/\A(\s*)(db|dw)\b/i, "\\1.\\2")
-  end.join
-end
-
-def prepare_wla_gb_song_inc(source_dir, song)
-  generated = capture(
-    "xm2gb",
-    "--instruments-map=#{source_dir + song.instruments}",
-    (source_dir + song.xm).to_s
-  )
-  File.write(source_dir + "song.inc", rgbds_song_inc_to_wla(generated))
 end
 
 manifest_path = project_path(project_root, manifest_arg)
@@ -157,13 +134,7 @@ begin
 
     puts "== #{song.slug} =="
     copy_source_tree(repo_root, tracked_files, source_dir, verify_source_dir)
-    make_args = ["make", "-C", verify_source_dir.to_s, "SHARED_GB_LIB=#{shared_gb_lib}"]
-    if song.source_assembler == "wla-gb"
-      prepare_wla_gb_song_inc(verify_source_dir, song)
-    else
-      make_args.insert(1, "-B")
-    end
-    run(*make_args)
+    run("make", "-B", "-C", verify_source_dir.to_s, "SHARED_GB_LIB=#{shared_gb_lib}")
 
     after = digest_tracked_files(repo_root, tracked_files)
     modified = changed_files(before, after)

@@ -17,8 +17,9 @@ $(PROGRAM).gb: $(PROGRAM).o
 $(PROGRAM).o: main.s song.s song.inc hardware.inc ball.bin flag.bin font.bin
 	$(CC) $(CFLAGS) $@ main.s
 
-song.inc: $(SONG_XM) instruments.txt
-	xm2gb --instruments-map=instruments.txt $< > $@
+WLA_SONG := $(SHARED_GB_LIB)/tools/generate_wla_song.rb
+song.inc: $(SONG_XM) instruments.txt $(WLA_SONG)
+	$(RUBY) $(WLA_SONG) "$(XM2GB)" $< instruments.txt $@
 
 .PHONY: clean
 
