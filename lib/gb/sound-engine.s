@@ -534,6 +534,14 @@ endc
     ld [hli], a ; Track_Effect_Kind
     or a, a
     jr z, .skip_effect_init
+    ; A cut counts from this command, even on a held note. Other
+    ; effects share this byte and can carry their phase across rows.
+    cp a, CUT_EFFECT
+    jr nz, .read_effect_param
+    inc l ; Track_Effect_Pos
+    ld [hl], 0
+    dec l ; Track_Effect_Param
+    .read_effect_param:
     ld a, [de] ; pattern byte: effect param
     inc de
     ld [hl], a ; Track_Effect_Param
