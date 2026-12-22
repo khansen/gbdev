@@ -371,7 +371,7 @@ end
 begin
   options = parse_options
   manifest_path, generated_dir = ARGV
-  songs = CatalogLib.load_manifest(manifest_path)
+  songs = CatalogLib.rom_songs(manifest_path)
   results = songs.map { |song| DurationAnalyzer.new(song, generated_dir).analyze }
 
   case options[:format]

@@ -31,6 +31,7 @@ CHANNEL_REGS = (
 )
 
 MAIN_STATE_ROOT_MENU = 0
+MAIN_STATE_PLAY_INIT = 1
 MAIN_STATE_PLAY = 2
 MAIN_STATE_SINGLES_MENU_INIT = 3
 MAIN_STATE_PAUSE = 4
@@ -930,7 +931,6 @@ def require_root_menu(pyboy, addrs: dict[str, int], label: str) -> None:
 
 
 def verify_root_menu(pyboy, addrs: dict[str, int], banks: list[int]) -> None:
-    require(len(banks) >= 2, f"expected at least two catalog songs, got {len(banks)}")
     require(read_mem(pyboy, addrs["hPlaybackActive"]) == 0, "root menu boot unexpectedly has active playback")
     require(read_mem(pyboy, addrs["hCurrentRootMenuItem"]) == ROOT_OPTION_ALBUM, "root menu did not select Album")
     require_root_menu(pyboy, addrs, "root menu")
@@ -969,7 +969,6 @@ def return_from_singles_to_root(pyboy, addrs: dict[str, int]) -> None:
 
 def verify_menu(pyboy, addrs: dict[str, int], banks: list[int], args: argparse.Namespace) -> None:
     song_count = len(banks)
-    require(song_count >= 2, f"expected at least two catalog songs, got {song_count}")
     require(read_mem(pyboy, addrs["hMainState"]) == MAIN_STATE_SINGLES_MENU, "ROM is not in Singles menu")
     require(read_mem(pyboy, addrs["hPlaybackActive"]) == 0, "menu boot unexpectedly has active playback")
     require_lcd_on(pyboy, addrs, "menu")
@@ -988,6 +987,11 @@ def verify_menu(pyboy, addrs: dict[str, int], banks: list[int], args: argparse.N
 
 def verify_page_navigation(pyboy, addrs: dict[str, int], song_count: int, args: argparse.Namespace) -> None:
     songs_per_page, page_count = menu_config(pyboy, addrs)
+    if song_count == 1:
+        tap_button(pyboy, "down")
+        require(read_mem(pyboy, addrs["hCurrentSong"]) == 0, "single song selection did not wrap")
+        require_menu_page(pyboy, addrs, 0, song_count, args.expect_songs_per_page)
+        return
     start_page = read_mem(pyboy, addrs["hCurrentMenuPage"])
     if args.require_page_turn:
         tap_page_button_with_deferred_sfx(pyboy, addrs, "down", "song-list DOWN")
@@ -1040,7 +1044,7 @@ def verify_page_navigation(pyboy, addrs: dict[str, int], song_count: int, args: 
     require_menu_page(pyboy, addrs, 0, song_count, args.expect_songs_per_page)
     ok("page buttons", "LEFT/RIGHT changed pages and wrapped")
 
-    if page_count <= 2 or songs_per_page <= 1:
+    if songs_per_page <= 1:
         return
 
     for _ in range(songs_per_page - 1):
@@ -1050,23 +1054,19 @@ def verify_page_navigation(pyboy, addrs: dict[str, int], song_count: int, args: 
     require(read_mem(pyboy, addrs["hCurrentSong"]) == row_song, "DOWN did not select last row on page 1")
     require_menu_page(pyboy, addrs, row_song, song_count, args.expect_songs_per_page)
 
-    tap_page_button_with_deferred_sfx(pyboy, addrs, "right", "song-list row preserve")
-    wait_for_state(pyboy, addrs["hMainState"], MAIN_STATE_MENU)
-    same_row_song = min((2 * songs_per_page) - 1, song_count - 1)
-    require(read_mem(pyboy, addrs["hCurrentSong"]) == same_row_song, "RIGHT did not preserve row")
-    require_menu_page(pyboy, addrs, same_row_song, song_count, args.expect_songs_per_page)
-
-    tap_page_button_with_deferred_sfx(pyboy, addrs, "right", "song-list row clamp")
-    wait_for_state(pyboy, addrs["hMainState"], MAIN_STATE_MENU)
-    clamped_song = song_count - 1
-    require(read_mem(pyboy, addrs["hCurrentSong"]) == clamped_song, "RIGHT did not clamp on the last page")
-    require_menu_page(pyboy, addrs, clamped_song, song_count, args.expect_songs_per_page)
+    for page in range(1, page_count):
+        tap_page_button_with_deferred_sfx(pyboy, addrs, "right", "song-list row preserve")
+        wait_for_state(pyboy, addrs["hMainState"], MAIN_STATE_MENU)
+        expected = min(page * songs_per_page + row_song, song_count - 1)
+        require(read_mem(pyboy, addrs["hCurrentSong"]) == expected, "RIGHT did not preserve or clamp row")
+        require_menu_page(pyboy, addrs, expected, song_count, args.expect_songs_per_page)
 
     tap_page_button_with_deferred_sfx(pyboy, addrs, "right", "song-list row wrap")
     wait_for_state(pyboy, addrs["hMainState"], MAIN_STATE_MENU)
-    require(read_mem(pyboy, addrs["hCurrentSong"]) == 0, "RIGHT did not return to page 1 after clamp")
-    require_menu_page(pyboy, addrs, 0, song_count, args.expect_songs_per_page)
-    ok("page row", "RIGHT preserved row and clamped on the short last page")
+    wrapped_row = (song_count - 1) % songs_per_page
+    require(read_mem(pyboy, addrs["hCurrentSong"]) == wrapped_row, "RIGHT did not retain the clamped row")
+    require_menu_page(pyboy, addrs, wrapped_row, song_count, args.expect_songs_per_page)
+    ok("page row", "RIGHT preserved the row or clamped to the last song")
 
 
 def select_song(
@@ -1186,8 +1186,28 @@ def enter_pause(
     label: str,
     require_active_indicators: bool = True,
 ) -> float:
+    def meters():
+        return [channel_indicator_channel_tiles(pyboy, ch) for ch in range(4)]
+
+    if require_active_indicators:
+        # The selected song may be resting at this exact tick. Check for
+        # meter activity during playback, before testing the frozen tiles.
+        for _ in range(180):
+            if any(top[0] - CHANNEL_INDICATOR_TOP_BASE in CHANNEL_INDICATOR_VOLUME_OFFSETS
+                   for top, _bottom in meters()):
+                break
+            tick_one(pyboy)
+        require_channel_indicators(pyboy, f"{label} before pause")
+
     paused_master_volume = read_mem(pyboy, addrs["hMasterVol"])
-    tap_button(pyboy, "start")
+    press_button(pyboy, "start")
+    tick_one(pyboy)
+    # This VBlank flushes the last buffered frame before processing Start.
+    # A rest on this frame should freeze an empty meter just as faithfully.
+    frozen_meters = meters()
+    tick_frames(pyboy, 3)
+    release_button(pyboy, "start")
+    tick_frames(pyboy, 12)
     wait_for_state(pyboy, addrs["hMainState"], MAIN_STATE_PAUSE)
     require(
         read_mem(pyboy, addrs["hPauseMasterVol"]) == paused_master_volume,
@@ -1197,7 +1217,8 @@ def enter_pause(
     require_lcd_on(pyboy, addrs, f"{label} pause")
     require_window_position(pyboy, addrs, WINDOW_X_LEFT, WINDOW_Y_PAUSE, f"{label} pause")
     require_vram_text(pyboy, 1, 2, "NOW PLAYING", f"{label} pause keeps play background")
-    require_channel_indicators(pyboy, f"{label} pause", require_active=require_active_indicators)
+    require_channel_indicators(pyboy, f"{label} pause", require_active=False)
+    require(meters() == frozen_meters, f"{label} pause changed channel indicators")
     require_vram_text(pyboy, 0, PAUSE_HEADING_COL, "PAUSED", f"{label} pause heading", WINDOW_MAP)
     require_vram_text(pyboy, 1, PAUSE_OPTION_TEXT_COL, "RESUME", f"{label} resume option", WINDOW_MAP)
     require_vram_text(pyboy, 2, PAUSE_OPTION_TEXT_COL, "RESTART", f"{label} restart option", WINDOW_MAP)
@@ -1617,6 +1638,23 @@ def verify_auto_modes(pyboy, addrs: dict[str, int], banks: list[int], args: argp
     durations = catalog_durations(pyboy, addrs)
     require(all(duration == 60 for duration in durations), "auto fixture must use 1-second song durations")
     require_root_menu(pyboy, addrs, "auto root")
+    if len(banks) == 1:
+        for option, mode in ((ROOT_OPTION_ALBUM, PLAYBACK_MODE_ALBUM),
+                             (ROOT_OPTION_SHUFFLE, PLAYBACK_MODE_SHUFFLE)):
+            select_root_option(pyboy, addrs, option)
+            tap_button(pyboy, "a")
+            wait_for_play_song(pyboy, addrs, 0, banks[0], args, "single song")
+            # A repeated index alone cannot prove that the timer advanced.
+            wait_for_state(pyboy, addrs["hMainState"], MAIN_STATE_PLAY_INIT, durations[0] + 60)
+            require(read_word(pyboy, addrs["hAutoAdvanceFrames"]) == 0, "premature song wrap")
+            wait_for_play_song(pyboy, addrs, 0, banks[0], args, "single song wrap")
+            require(read_word(pyboy, addrs["hAutoAdvanceFrames"]) > 0, "countdown did not restart")
+            require(read_mem(pyboy, addrs["hPlaybackMode"]) == mode, "wrong mode after wrap")
+            if mode == PLAYBACK_MODE_SHUFFLE:
+                require_shuffle_bag(pyboy, addrs, 1, "single song")
+            limit = enter_pause(pyboy, addrs, quick_playing_rms(pyboy), args, "wrap", False)
+            quit_from_pause(pyboy, addrs, limit, args, "wrap", MAIN_STATE_ROOT_MENU)
+        return
     verify_album_mode(pyboy, addrs, banks, durations, args)
     verify_shuffle_mode(pyboy, addrs, banks, durations, args)
 
@@ -1639,6 +1677,8 @@ def verify_playback(rom_path: Path, symbols: dict[str, int], args: argparse.Name
         enter_singles_menu(pyboy, addrs, banks, args)
 
         verify_song_session(pyboy, addrs, 0, banks[0], args)
+        if len(banks) == 1:
+            return
         select_song(pyboy, addrs, 1, len(banks), args)
         verify_song_session(pyboy, addrs, 1, banks[1], args)
         for song_index, bank in enumerate(banks[2:], start=2):

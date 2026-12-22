@@ -59,6 +59,22 @@ module CatalogLib
     end
   end
 
+  def select_songs(catalog, slugs)
+    raise "empty playlist" if slugs.empty?
+    raise "duplicate project in playlist" if slugs.uniq.size != slugs.size
+
+    by_slug = catalog.to_h { |song| [song.slug, song] }
+    raise "duplicate project in manifest" if by_slug.size != catalog.size
+
+    slugs.map { |slug| by_slug.fetch(slug) { raise "unknown project: #{slug}" } }
+  end
+
+  def rom_songs(path)
+    catalog = load_manifest(path)
+    selection = ENV["MIXCART_ROM_SONGS"]
+    selection ? select_songs(catalog, selection.split) : catalog
+  end
+
   def logical_manifest_lines(path)
     lines = []
     pending = +""
