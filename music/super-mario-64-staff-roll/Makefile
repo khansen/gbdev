@@ -1,6 +1,8 @@
 .DELETE_ON_ERROR:
 
 PROGRAM = SuperMario64StaffRoll
+SONG_XM := song.xm
+GBS_TITLE := Super Mario 64 Staff Roll
 SHARED_GB_LIB := ../../lib/gb
 SOUND_ENGINE_FLAGS ?= -D NO_SONG_SPEED_ADJUSTMENT
 
@@ -38,10 +40,12 @@ $(PROGRAM).o: main.s song.s song.inc hardware.inc \
 sound-engine.o: $(SHARED_GB_LIB)/sound-engine.s $(SHARED_GB_LIB)/sound-engine.inc hardware.inc
 	rgbasm $(SOUND_ENGINE_FLAGS) -I . -I $(SHARED_GB_LIB)/ -o $@ $(SHARED_GB_LIB)/sound-engine.s
 
-song.inc: song.xm instruments.txt
+song.inc: $(SONG_XM) instruments.txt
 	xm2gb --instruments-map=instruments.txt $< > $@
 
 .PHONY: clean
 
 clean:
-	rm $(PROGRAM).o sound-engine.o $(PROGRAM).sym $(PROGRAM).map $(PROGRAM).gb
+	rm -f $(PROGRAM).gbs $(PROGRAM).o sound-engine.o $(PROGRAM).sym $(PROGRAM).map $(PROGRAM).gb
+
+include $(SHARED_GB_LIB)/gbs.mk

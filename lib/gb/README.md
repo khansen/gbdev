@@ -27,6 +27,33 @@ sound-engine.o: $(SHARED_GB_LIB)/sound-engine.s $(SHARED_GB_LIB)/sound-engine.in
 `hardware.inc` must be available on the include path. The engine references the
 project's hardware register symbols from that file.
 
+## GBS builds
+
+In any of the 26 Game Boy music projects, run `make gbs` with RGBDS,
+`xm2gb` and Ruby installed. For example, from the repository root run
+`make -C music/ice-cap-zone gbs` and open `music/ice-cap-zone/IceCapZone.gbs`
+in a GBS player. For a batch build, run `./build-all.sh gbs` in `music/`.
+The script skips projects for other platforms.
+
+Each Makefile sets `GBS_TITLE`. Override it, `GBS_ARTIST` (Kent Hansen) or
+`GBS_COPYRIGHT` (empty) on the command line. Each field allows up to 32
+printable ASCII bytes, with a nonblank title. The artist credits the arranger.
+The GBS recipe rebuilds in a private directory and replaces its output only
+when the bytes change. A normal `make` still builds the ROM. `make clean`
+also removes the GBS.
+
+The [GBS v1 driver](gbs.s) uses the same shared engine, song data, instrument
+definitions and 16-byte waveform as Mixcart. It calls `StartSong` on track
+selection and `UpdateSound` on every VBlank. The player handles looping
+duration. The generator reads the XM directly with `xm2gb` and takes
+`DefaultWavRam` from the demo's source, so it needs no graphics or built ROM.
+The two WLA-GB projects use their original music data with the current RGBDS
+engine for GBS. Their ROMs still use their historical embedded engines.
+
+Run `python3 lib/gb/tools/test_gbs.py` from the repository root to exercise
+the standalone builds, metadata, rebuilds and failure handling in temporary
+directories.
+
 ## Caller Contract
 
 The caller provides:

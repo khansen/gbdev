@@ -6,6 +6,10 @@ LD = wlalink
 LDFLAGS = -S
 
 PROGRAM = LiveAndLearn
+SHARED_GB_LIB := ../../lib/gb
+SONG_XM := song.xm
+GBS_TITLE := Live and Learn
+GBS_ASSEMBLER := wla-gb
 
 $(PROGRAM).gb: $(PROGRAM).o
 	$(LD) $(LDFLAGS) linkfile $@
@@ -13,10 +17,12 @@ $(PROGRAM).gb: $(PROGRAM).o
 $(PROGRAM).o: main.s song.s song.inc hardware.inc ball.bin flag.bin font.bin
 	$(CC) $(CFLAGS) $@ main.s
 
-song.inc: song.xm instruments.txt
+song.inc: $(SONG_XM) instruments.txt
 	xm2gb --instruments-map=instruments.txt $< > $@
 
 .PHONY: clean
 
 clean:
-	rm $(PROGRAM).o $(PROGRAM).gb
+	rm -f $(PROGRAM).gbs $(PROGRAM).o $(PROGRAM).gb
+
+include $(SHARED_GB_LIB)/gbs.mk
