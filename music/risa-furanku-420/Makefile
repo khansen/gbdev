@@ -6,6 +6,10 @@ LD = wlalink
 LDFLAGS = -S
 
 PROGRAM = RisaFuranku420
+SHARED_GB_LIB := ../../lib/gb
+SONG_XM := song.xm
+GBS_TITLE := Risa Furanku 420
+GBS_ASSEMBLER := wla-gb
 
 $(PROGRAM).gb: $(PROGRAM).o
 	$(LD) $(LDFLAGS) linkfile $@
@@ -13,10 +17,14 @@ $(PROGRAM).gb: $(PROGRAM).o
 $(PROGRAM).o: main.s song.s song.inc hardware.inc ball.bin flag.bin font.bin bust.bin katakana.bin
 	$(CC) $(CFLAGS) $@ main.s
 
-song.inc: song.xm instruments.txt
+song.inc: $(SONG_XM) instruments.txt
 	xm2gb --instruments-map=instruments.txt $< > $@
 
 .PHONY: clean
 
 clean:
-	rm $(PROGRAM).o $(PROGRAM).gb $(PROGRAM).sym
+	rm -f $(PROGRAM).gbs $(PROGRAM).o $(PROGRAM).gb $(PROGRAM).sym
+
+ifneq ($(filter gbs,$(MAKECMDGOALS)),)
+include $(SHARED_GB_LIB)/gbs.mk
+endif

@@ -57,14 +57,14 @@ $(ROM): $(GENERATED_DIR)/sources.ok $(OBJS)
 	$(RGBLINK) -n $(SYM) -m $(MAP) -o $@ $(OBJS)
 	$(RGBFIX) -v -p 0xFF -m MBC5 -r 0 -t "MIXCART" $@
 
-$(BUILD_DIR)/main.o: src/main.s src/hardware.inc $(SOUND_ENGINE_INC) \
+$(BUILD_DIR)/main.o: src/main.s $(SHARED_ENGINE_DIR)/hardware.inc $(SOUND_ENGINE_INC) \
 		src/ui/font.bin src/ui/ball.bin src/ui/udlr.bin \
 		src/ui/mute.bin \
 		$(GENERATED_DIR)/catalog.inc
 	mkdir -p $(BUILD_DIR)
 	$(RGBASM) $(RGBASM_INCLUDES) -I $(GENERATED_DIR)/ -o $@ $<
 
-$(BUILD_DIR)/sound_engine.o: $(SOUND_ENGINE_S) $(SOUND_ENGINE_INC) src/hardware.inc Makefile
+$(BUILD_DIR)/sound_engine.o: $(SOUND_ENGINE_S) $(SOUND_ENGINE_INC) $(SHARED_ENGINE_DIR)/hardware.inc Makefile
 	mkdir -p $(BUILD_DIR)
 	$(RGBASM) $(RGBASM_INCLUDES) $(SOUND_ENGINE_FLAGS) -o $@ $<
 
@@ -76,9 +76,9 @@ $(GENERATED_DIR)/%.o: $(GENERATED_DIR)/%.s $(GENERATED_DIR)/%.inc
 	$(RGBASM) $(RGBASM_INCLUDES) -o $@ $<
 
 define SONG_RULES
-$(GENERATED_DIR)/$(1).s: $($(1)_SOURCE)/$($(1)_SONG_ASM) $($(1)_SOURCE)/$($(1)_MAIN_ASM) tools/generate_song_asm.rb Makefile $(GENERATED_DIR)/$(1).inc | $(GENERATED_DIR)/sources.ok
+$(GENERATED_DIR)/$(1).s: $($(1)_SOURCE)/$($(1)_SONG_ASM) $($(1)_SOURCE)/$($(1)_MAIN_ASM) $(SHARED_ENGINE_DIR)/tools/generate_song_asm.rb Makefile $(GENERATED_DIR)/$(1).inc | $(GENERATED_DIR)/sources.ok
 	mkdir -p $(GENERATED_DIR)
-	$(RUBY) tools/generate_song_asm.rb $(1) $($(1)_PREFIX) $($(1)_BANK) \
+	$(RUBY) $(SHARED_ENGINE_DIR)/tools/generate_song_asm.rb $(1) $($(1)_PREFIX) $($(1)_BANK) \
 		$($(1)_SOURCE)/$($(1)_SONG_ASM) \
 		$($(1)_SOURCE)/$($(1)_MAIN_ASM) \
 		$(GENERATED_DIR)/$(1).inc $$@ \
