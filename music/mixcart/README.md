@@ -93,7 +93,9 @@ the five bits supported by Game Music Emu. The `GBS_SONGS` setting affects
 only the GBS. Even `make all gbs GBS_SONGS=ice-cap-zone` builds the full
 cartridge. To restore the full sound file, run `make gbs` again.
 [Metadata settings](../../lib/gb/README.md#gbs-builds) also apply here.
-GBS v1 has one title for the file. The tracks are selected by number.
+GBS v1 has a single title and artist field for the entire file. Multi-track
+builds credit `Various Artists / arr. K.Hansen`. A one-track selection uses
+that song's standalone artist credit. Tracks are selected by number.
 
 Run `make verify-gbs` with the same settings to build and check the file.
 It requires Python 3 and the Game Music Emu shared library (set `LIBGME`
@@ -112,7 +114,9 @@ and B cancel/back actions, do not play a sound effect.
 ## Adding A Song
 
 1. Make sure the standalone source project is tracked by git and builds on its
-   own.
+   own. List the original artists in [credits.json](../../lib/gb/credits.json)
+   under the song's directory name. Use `credits` for full names and `artist`
+   if the GBS needs a shorter byline.
 2. Make sure the source `main.s` contains the correct `SNOWBRO NNN` header
    string.
 3. Add the slug to `SONGS` in `songs.mk`, in `SNOWBRO NNN` chronological order.

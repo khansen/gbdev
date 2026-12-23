@@ -1,0 +1,34 @@
+{
+  "super-mario-land": {"credits": ["Hirokazu Tanaka"]},
+  "ribbon": {
+    "credits": ["Hiroshige Tonomura", "Brotherhood of Man", "Tony Orlando and Dawn"],
+    "artist": "Tonomura/Brotherhood/Dawn"
+  },
+  "eh-eh-nothing-else-i-can-say": {"credits": ["Lady Gaga"]},
+  "save-your-tears": {"credits": ["The Weeknd"]},
+  "cyndi-lauper-medley": {"credits": ["Cyndi Lauper"]},
+  "a-few-knights-in-gerudo-valley": {
+    "credits": ["Muse", "Ennio Morricone", "Koji Kondo"],
+    "artist": "Muse/Ennio Morricone/Koji Kondo"
+  },
+  "dire-dire-docks": {"credits": ["Koji Kondo"]},
+  "koopas-road": {"credits": ["Koji Kondo"]},
+  "bob-omb-battlefield": {"credits": ["Koji Kondo"]},
+  "file-select": {"credits": ["Koji Kondo", "Hiroshige Tonomura"]},
+  "there-must-be-an-angel": {"credits": ["Eurythmics"]},
+  "welcome-to-paradise": {"credits": ["Green Day", "Hirokazu Tanaka"]},
+  "rockin-around-the-christmas-tree": {"credits": ["Brenda Lee"]},
+  "live-and-learn": {"credits": ["Crush 40"]},
+  "live-and-learn-wla-dx": {"credits": ["Crush 40"]},
+  "green-hill-zone": {"credits": ["Masato Nakamura"]},
+  "ice-cap-zone": {"credits": ["Brad Buxer et al"]},
+  "risa-furanku-420": {"credits": ["Macintosh Plus", "Diana Ross"]},
+  "take-on-me": {"credits": ["a-ha"]},
+  "bubble-bop": {"credits": ["The Ramones"]},
+  "smooth-criminal": {"credits": ["Michael Jackson"]},
+  "severance": {"credits": ["Theodore Shapiro"]},
+  "rain-man": {"credits": ["Hans Zimmer"]},
+  "super-mario-64-staff-roll": {"credits": ["Koji Kondo"]},
+  "what-im-made-of": {"credits": ["Crush 40"]},
+  "its-8bit-time": {"credits": ["Band Aid"]}
+}

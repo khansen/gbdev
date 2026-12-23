@@ -2,6 +2,7 @@
 # frozen_string_literal: true
 
 require_relative "analyze_durations"
+require_relative "../../../lib/gb/tools/credits"
 
 unless [3, 4].include?(ARGV.length)
   warn "usage: #{$PROGRAM_NAME} <manifest.mk> <songs-per-page> <output.inc> [duration-override-ticks]"
@@ -18,6 +19,7 @@ if duration_override_text
   duration_override = duration_override_text.to_i
 end
 
+credit_width = 18
 max_title_length = 16
 max_songs_per_page = 12
 
@@ -71,6 +73,31 @@ lines << ""
 songs.each do |song|
   lines << "SongTitle_#{song.prefix}:"
   lines << format('    db %d, "%s"', song.title.length, song.title)
+end
+lines << ""
+lines << "def CREDIT_WIDTH equ #{credit_width}"
+lines << "SongCreditPointers:"
+songs.each { |song| lines << "    dw SongCredit_#{song.prefix}" }
+lines << ""
+songs.each do |song|
+  names = Credits.names(song.source)
+  text = names.join("  *  ").upcase
+  unless text.match?(/\A[A-Z0-9 :*!%'-]+\z/)
+    abort "#{song.slug}: unsupported character in artist credits"
+  end
+
+  abort "#{song.slug}: artist credit exceeds 250 tiles" if text.size > 250
+  # Start on a blank row and let the last letter reach the left edge
+  # before the $ff marker sends the next slice back to the blank row.
+  if text.size > credit_width
+    timer = "CREDIT_STEP_FRAMES"
+    text = " " * credit_width + text + " " * (credit_width - 1)
+  else
+    timer = "0"
+    text = text.center(credit_width)
+  end
+  lines << "SongCredit_#{song.prefix}:"
+  lines << format('    db "%s", %s, "%s", $ff', names.size > 1 ? "S" : " ", timer, text)
 end
 lines << ""
 lines << "PageIndicatorPointers:"

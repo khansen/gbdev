@@ -148,11 +148,12 @@ $(GENERATED_DIR)/sources.ok: $(MANIFEST) Makefile tools/verify_sources.rb tools/
 	$(RUBY) tools/verify_sources.rb $(MANIFEST) $@
 
 $(GENERATED_DIR)/catalog.inc: $(MANIFEST) Makefile tools/generate_catalog_asm.rb \
-		tools/catalog_lib.rb tools/analyze_durations.rb $(SONG_INCS) FORCE
+		tools/catalog_lib.rb tools/analyze_durations.rb $(SHARED_ENGINE_DIR)/credits.json \
+		$(SHARED_ENGINE_DIR)/tools/credits.rb $(SONG_INCS) FORCE
 	mkdir -p $(GENERATED_DIR)
 	$(RUBY) tools/generate_catalog_asm.rb $(MANIFEST) $(SONGS_PER_PAGE) $@ $(DURATION_ARG)
 
-.PHONY: all clean duration-report size-report verify verify-durations verify-diff verify-env FORCE
+.PHONY: all clean duration-report size-report verify verify-credits verify-durations verify-diff verify-env FORCE
 
 FORCE:
 
@@ -171,7 +172,10 @@ verify-env:
 # Use the same validated selection for every fixture even if the file
 # changes while the first ROM is running. The child still validates SONGS.
 VERIFY_PLAYLIST := $(if $(filter PLAYLIST,$(ROM_OPTION)),ROM_OPTION=SONGS SONGS="$(ROM_SONGS)")
-verify: $(ROM) verify-env
+verify-credits: $(ROM) verify-env
+	@$(VENV)/bin/python tools/verify_credits.py $(ROM) $(foreach song,$(ROM_SONGS),$(call quote,$($(song)_SOURCE)))
+
+verify: $(ROM) verify-env verify-credits
 	@$(VENV)/bin/python tools/verify_playback.py $(ROM) --sym $(SYM)
 	@$(MAKE) $(VERIFY_PLAYLIST) BUILD_DIR=$(VERIFY_BUILD_DIR) SONGS_PER_PAGE=1 $(VERIFY_ROM)
 	@$(VENV)/bin/python tools/verify_playback.py $(VERIFY_ROM) --sym $(VERIFY_SYM) \

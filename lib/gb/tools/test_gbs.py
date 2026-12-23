@@ -1,6 +1,7 @@
 """Build GBS files from just the music sources in isolated directories."""
 
 import ctypes as c
+import json
 import os
 import re
 import shutil
@@ -52,6 +53,8 @@ class GBSTests(unittest.TestCase):
     def test_every_standalone(self):
         projects = [p.parent for p in MUSIC.glob("*/Makefile") if "$(PROGRAM).gb:" in p.read_text()]
         self.assertGreaterEqual(len(projects), 26)
+        registry = json.loads((LIB / "credits.json").read_text())
+        self.assertEqual(set(registry), {src.name for src in projects})
         for src in projects:
             with self.subTest(project=src.name):
                 directory = copy_song(src, self.root)
@@ -66,7 +69,14 @@ class GBSTests(unittest.TestCase):
                 self.assertEqual((load, stack, timer), (0x400, 0xfffe, 0))
                 self.assertTrue(load <= init < play < 0x4000)
                 self.assertEqual(data[16:48], title.encode().ljust(32, b"\0"))
-                self.assertEqual(data[48:112], b"Kent Hansen".ljust(64, b"\0"))
+                entry = registry[src.name]
+                byline = entry.get("artist", ", ".join(entry["credits"]))
+                self.assertTrue(byline.strip())
+                for suffix in (" / arr. Kent Hansen", " / arr. K.Hansen", ""):
+                    if len(byline + suffix) <= 32:
+                        byline += suffix
+                        break
+                self.assertEqual(data[48:112], byline.encode("ascii").ljust(64, b"\0"))
                 self.assertLess(0x4000, len(data) - 112 + load)
                 self.assertLessEqual(len(data) - 112 + load, 0x8000)
                 make(directory, "clean")
@@ -100,6 +110,11 @@ class GBSTests(unittest.TestCase):
         self.assertFalse(path.exists())
         make(directory, "gbs")
         default = path.read_bytes()
+        self.assertEqual(default[48:80], b"Brad Buxer et al / arr. K.Hansen")
+        make(directory, "gbs", "GBS_ARTIST=")
+        self.assertEqual(path.read_bytes()[48:80], bytes(32))
+        make(directory, "gbs")
+        self.assertEqual(path.read_bytes(), default)
         mtime = path.stat().st_mtime_ns
         (directory / "converter").symlink_to(shutil.which("xm2gb"))
         make(directory, "-B", "gbs", "XM2GB=./converter")

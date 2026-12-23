@@ -227,6 +227,14 @@ visitor-facing convention use. They should not show the song list between songs.
 - Play Mode shows a shared `MASTER VOL: N` readout below the visualization,
   where `N` is the upper nibble of the shared engine's `hMasterVol` value in
   hexadecimal (`0` through `F`).
+- The original artist heading and names occupy rows 13 and 15, below
+  master volume on row 11. A short byline stays centered. For longer lines,
+  the Play state queues an 18-tile slice every 12 frames. The ROM0 text
+  has 18 leading spaces and 17 trailing spaces. The first slice is blank,
+  the first letter enters from the right and the last letter reaches the
+  left edge before the `$ff` marker restarts the scroll. Each slice uses
+  one contiguous copy without changing hardware scroll.
+  The pause window covers the credits and the timer freezes until resume.
 - In `ALBUM` mode only, Play Mode shows `SONG X OF Y` at the bottom of the
   background nametable, where `X` is the 1-based album-order song index and
   `Y` is the total song count. The display may assume `Y <= 99`.

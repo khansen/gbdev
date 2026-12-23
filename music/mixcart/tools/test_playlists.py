@@ -1,5 +1,6 @@
 """Build custom cartridges in disposable copies, including a partial checkout."""
 
+import json
 import os
 import shutil
 import struct
@@ -81,6 +82,26 @@ class PlaylistTest(unittest.TestCase):
         self.assertEqual(self.rom.read_bytes(), trimmed)
         self.make(option, "TRIM_QUIET_TAILS=0")
         self.assertEqual(self.catalog(), [(5, 7488), (2, 9520)])
+
+    def test_credits(self):
+        self.copy_sources("music/ice-cap-zone", "music/ribbon")
+        songs = "SONGS=ice-cap-zone ribbon"
+        self.make(songs)
+        previous = self.rom.read_bytes()
+        registry = self.root / "lib/gb/credits.json"
+        credits = json.loads(registry.read_text())
+        for invalid in ([], [" "], ["Bad?"], ["A" * 251]):
+            credits["ribbon"]["credits"] = invalid
+            registry.write_text(json.dumps(credits))
+            self.make(songs, fail=True)
+            self.assertEqual(self.rom.read_bytes(), previous)
+        # An invalid excluded song does not affect a smaller edition.
+        self.make("SONGS=ice-cap-zone")
+        original = self.rom.read_bytes()
+        credits["ice-cap-zone"]["credits"] = ["A" * 250]
+        registry.write_text(json.dumps(credits))
+        self.make("SONGS=ice-cap-zone")
+        self.assertNotEqual(self.rom.read_bytes(), original)
 
     def test_tick_override(self):
         self.copy_sources("music/ice-cap-zone")
