@@ -102,10 +102,10 @@ def MASTER_VOL_VALUE_ADDR equ MASTER_VOL_LABEL_ADDR + 12
 def MENU_CHANGE_SFX equ 1
 def MENU_SFX_OUTPUT_MASK equ $11
 def MENU_SFX_FRAME_COUNT equ 14
-def ROOT_TITLE_ADDR equ $9800 + 4 * 32 + 2
-def ROOT_HEADING_ADDR equ $9800 + 6 * 32 + 2
-def ROOT_CURSOR_COL equ 2
-def ROOT_OPTION_TEXT_COL equ 4
+def ROOT_LOGO_ADDR equ $9800 + 3 * 32 + 2
+def ROOT_FOOTER_ADDR equ $9800 + 16 * 32 + 3
+def ROOT_CURSOR_COL equ 5
+def ROOT_OPTION_TEXT_COL equ 7
 def ROOT_OPTION_ALBUM_ROW equ 9
 def ROOT_OPTION_SHUFFLE_ROW equ 11
 def ROOT_OPTION_SINGLES_ROW equ 13
@@ -1910,8 +1910,12 @@ PrintCurrentRootMenuOptionIndicatorDirect:
 SECTION "UI Text", ROM0
 
 RootMenuStaticStrings:
-    db HIGH(ROOT_TITLE_ADDR), LOW(ROOT_TITLE_ADDR), 7, "MIXCART"
-    db HIGH(ROOT_HEADING_ADDR), LOW(ROOT_HEADING_ADDR), 9, "PLAY MODE"
+    for row, 3
+        db HIGH(ROOT_LOGO_ADDR + row * 32), LOW(ROOT_LOGO_ADDR + row * 32), 16
+        for col, 16
+            db (LogoTiles - FontTiles) / 16 + row * 16 + col
+        endr
+    endr
     db HIGH($9800 + ROOT_OPTION_ALBUM_ROW * 32 + ROOT_OPTION_TEXT_COL)
     db LOW($9800 + ROOT_OPTION_ALBUM_ROW * 32 + ROOT_OPTION_TEXT_COL)
     db 5, "ALBUM"
@@ -1921,6 +1925,7 @@ RootMenuStaticStrings:
     db HIGH($9800 + ROOT_OPTION_SINGLES_ROW * 32 + ROOT_OPTION_TEXT_COL)
     db LOW($9800 + ROOT_OPTION_SINGLES_ROW * 32 + ROOT_OPTION_TEXT_COL)
     db 7, "SINGLES"
+    db HIGH(ROOT_FOOTER_ADDR), LOW(ROOT_FOOTER_ADDR), 14, "MADE IN NORWAY"
     db 0
 
 MenuStaticStrings:
@@ -2006,4 +2011,9 @@ MuteTiles:
     INCBIN "ui/mute.bin"
 MuteTilesEnd:
     assert MuteTilesEnd - MuteTiles == 64
+LogoTiles:
+    ; NES Mixcart lettering at two pixels per block.
+    INCBIN "ui/logo.bin"
 UITilesEnd:
+    assert UITilesEnd - LogoTiles == 16 * 3 * 16
+    assert UITilesEnd - FontTiles <= 256 * 16

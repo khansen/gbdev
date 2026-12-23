@@ -111,7 +111,7 @@ $(ROM): $(GENERATED_DIR)/sources.ok $(OBJS) FORCE
 
 $(BUILD_DIR)/main.o: src/main.s $(SHARED_ENGINE_DIR)/hardware.inc $(SOUND_ENGINE_INC) \
 		src/ui/font.bin src/ui/ball.bin src/ui/udlr.bin \
-		src/ui/mute.bin \
+		src/ui/mute.bin src/ui/logo.bin \
 		$(GENERATED_DIR)/catalog.inc FORCE
 	mkdir -p $(BUILD_DIR)
 	$(RGBASM) $(RGBASM_INCLUDES) -I $(GENERATED_DIR)/ -o $@ $<
