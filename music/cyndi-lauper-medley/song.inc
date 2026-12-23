@@ -1050,10 +1050,10 @@ db $D2,$F3,$D1,$F3
 song_chn3_ptn31:
 db $60,$03,$D0,$C6,$F3,$E0,$F3,$00,$00,$00,$03,$C7,$F3,$E0,$F3,$03
 db $C8,$F3,$E0,$F3,$FF,$D4,$BA,$C9,$0C,$D5,$E0,$F3,$D6,$CA,$F3,$D7
-db $E0,$F3,$D8,$CB,$F3,$E0,$F3,$D9,$CC,$F3,$E0,$F3,$75,$DA,$F3,$DB
-db $F3,$DC,$F3,$DD,$F3,$DE,$F3,$FF,$DE,$E1,$06,$F3,$DC,$F3,$DA,$F3
-db $D8,$F3,$D7,$F3,$D6,$F3,$D5,$F3,$D4,$F3,$0F,$D3,$F3,$D2,$F3,$D1
-db $F3,$D0,$E0,$F3,$00,$00
+db $E0,$F3,$D8,$CB,$F3,$E0,$F3,$D9,$CC,$F3,$E0,$F3,$F5,$DA,$F3,$DB
+db $F3,$DC,$F3,$DD,$F3,$DE,$F3,$DF,$F3,$FF,$DE,$E1,$06,$F3,$DC,$F3
+db $DA,$F3,$D8,$F3,$D7,$F3,$D6,$F3,$D5,$F3,$D4,$F3,$0F,$D3,$F3,$D2
+db $F3,$D1,$F3,$D0,$E0,$F3,$00,$00
 song_pattern_table:
 dw song_chn0_ptn0
 dw song_chn0_ptn1
