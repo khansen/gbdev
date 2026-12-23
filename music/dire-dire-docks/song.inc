@@ -163,8 +163,8 @@ db $1C,$DA,$F3,$D8,$F3,$D6,$F3,$D4,$F3,$DC,$1C,$DF,$DA,$F3,$D8,$F3
 db $D6,$F3,$D4,$F3,$DC,$1C,$DA,$F3,$D8,$F3,$F7,$D6,$F3,$D4,$F3,$DC
 db $1C,$DA,$F3,$D8,$F3,$D6,$F3,$D4,$F3,$7D,$DC,$E5,$59,$1A,$DA,$F3
 db $D8,$F3,$D6,$F3,$D4,$F3,$DC,$E5,$58,$1C,$DF,$DA,$F3,$D8,$F3,$D6
-db $F3,$D4,$F3,$DC,$1D,$DA,$F3,$D8,$F3,$F7,$D6,$F3,$D4,$F3,$DC,$E5
-db $47,$1F,$DA,$F3,$D8,$F3,$D6,$F3,$D4,$F3
+db $F3,$D4,$F3,$DC,$1D,$DA,$F3,$D8,$F3,$F7,$D6,$F3,$D4,$F3,$DC,$1E
+db $DA,$F3,$D8,$F3,$D6,$F3,$D4,$F3
 song_chn1_ptn3:
 db $60,$7D,$DC,$B2,$E5,$59,$1F,$DA,$F3,$D8,$F3,$D6,$F3,$D4,$F3,$DC
 db $1F,$DF,$DA,$F3,$D8,$F3,$D6,$F3,$D4,$F3,$DC,$1F,$DA,$F3,$D8,$F3
@@ -220,8 +220,8 @@ db $F3,$D6,$F3,$D4,$F3,$DC,$1A,$DF,$DA,$F3,$D8,$F3,$D6,$F3,$D4,$F3
 db $DC,$1A,$DA,$F3,$D8,$F3,$F7,$D6,$F3,$D4,$F3,$DC,$1A,$DA,$F3,$D8
 db $F3,$D6,$F3,$D4,$F3,$7D,$DC,$1A,$DA,$F3,$D8,$F3,$D6,$F3,$D4,$F3
 db $DC,$E5,$58,$1C,$DF,$DA,$F3,$D8,$F3,$D6,$F3,$D4,$F3,$DC,$1D,$DA
-db $F3,$D8,$F3,$F7,$D6,$F3,$D4,$F3,$DC,$E5,$47,$1F,$DA,$F3,$D8,$F3
-db $D6,$F3,$D4,$F3
+db $F3,$D8,$F3,$F7,$D6,$F3,$D4,$F3,$DC,$1E,$DA,$F3,$D8,$F3,$D6,$F3
+db $D4,$F3
 song_chn1_ptn8:
 db $60,$A9,$D0,$F3,$D7,$B1,$2F,$D7,$2B,$D7,$26,$AA,$D7,$2B,$D7,$26
 db $D7,$23,$D7,$26,$AA,$D7,$23,$D7,$1F,$D7,$23,$D7,$1F,$AA,$D7,$1A
