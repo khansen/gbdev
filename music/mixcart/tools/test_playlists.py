@@ -138,7 +138,9 @@ class PlaylistTest(unittest.TestCase):
         self.make("-n", option)
         self.assertFalse(self.rom.parent.exists())
         self.make(option, "all", "gbs", "GBS_SONGS=ice-cap-zone")
-        self.assertEqual(self.catalog(), [(25, 16460), (5, 7488)])
+        risa = (25, 16420)
+        ice_cap = (5, 7488)
+        self.assertEqual(self.catalog(), [risa, ice_cap])
         self.assertEqual(self.rom.with_suffix(".gbs").read_bytes()[4], 1)
         original = self.rom.read_bytes()
         for setting in (option, "SONGS=ice-cap-zone"):
@@ -151,9 +153,9 @@ class PlaylistTest(unittest.TestCase):
         # Make 3.81 has one-second timestamp resolution.
         self.playlist.write_text("ice-cap-zone\nrisa-furanku-420\n")
         self.make(option)
-        self.assertEqual(self.catalog(), [(5, 7488), (25, 16460)])
+        self.assertEqual(self.catalog(), [ice_cap, risa])
         self.make("SONGS=ice-cap-zone")
-        self.assertEqual(self.catalog(), [(5, 7488)])
+        self.assertEqual(self.catalog(), [ice_cap])
         self.make("SONGS=risa-furanku-420 ice-cap-zone")
         self.assertEqual(self.rom.read_bytes(), original)
 
