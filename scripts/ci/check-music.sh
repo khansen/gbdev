@@ -30,4 +30,6 @@ echo "Checking playlist changes, omissions and an edition with full endings"
 python3 music/mixcart/tools/test_playlists.py -v
 mixcart BUILD_DIR=build/ci-custom SONGS="risa-furanku-420 ice-cap-zone ribbon" \
     TRIM_QUIET_TAILS=0 AUTO_GAP_FRAMES=255 verify verify-durations
+mixcart BUILD_DIR=build/ci-trimmed SONGS="ice-cap-zone ribbon" \
+    AUTO_GAP_FRAMES=30 verify-durations
 git diff --exit-code HEAD -- music lib/gb

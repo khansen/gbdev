@@ -1,10 +1,11 @@
 # frozen_string_literal: true
 
-require "open3"
+require_relative "check_xm2gb"
 require "tempfile"
 
 # xm2gb emits RGBDS directives. Both WLA-GB demos still assemble .db and .dw.
 converter, xm, instruments, output = ARGV
+XM2GB.check(converter)
 generated, status = Open3.capture2(converter, "--instruments-map=#{instruments}", xm)
 abort "#{converter} failed" unless status.success?
 

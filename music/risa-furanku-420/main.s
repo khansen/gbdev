@@ -765,7 +765,7 @@ StartSong:
 .define VIBRATO_EFFECT 4
 .define ARPEGGIO_EFFECT 5
 .define VOLUME_SLIDE_EFFECT 6
-.define CUT_EFFECT 7
+.define CUT_EFFECT 8
 
 UpdateSound:
 .IFDEF ROM_START_DELAY
@@ -925,6 +925,13 @@ UpdateSound:
     ld [hli], a ; Effect_Kind
     or a, a
     jr z, @skip_effect_init
+    ; Count from the cut command, including cuts on held notes.
+    cp a, CUT_EFFECT
+    jr nz, @read_effect_param
+    inc l ; Effect_Pos
+    ld [hl], 0
+    dec l ; Effect_Param
+    @read_effect_param:
     ld a, [de] ; pattern byte: effect param
     inc de
     ld [hl], a ; Effect_Param

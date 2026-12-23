@@ -145,6 +145,7 @@ $(foreach song,$(ROM_SONGS),$(eval $(call SONG_RULES,$(song))))
 
 $(GENERATED_DIR)/sources.ok: $(MANIFEST) Makefile tools/verify_sources.rb tools/catalog_lib.rb $(SONG_SOURCE_FILES) FORCE
 	mkdir -p $(GENERATED_DIR)
+	$(RUBY) $(SHARED_ENGINE_DIR)/tools/check_xm2gb.rb $(XM2GB)
 	$(RUBY) tools/verify_sources.rb $(MANIFEST) $@
 
 $(GENERATED_DIR)/catalog.inc: $(MANIFEST) Makefile tools/generate_catalog_asm.rb \

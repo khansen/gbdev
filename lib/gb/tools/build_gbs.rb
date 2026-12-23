@@ -3,6 +3,7 @@
 require "fileutils"
 require "tmpdir"
 require_relative "credits"
+require_relative "check_xm2gb"
 
 module GBS
   LIB = File.expand_path("..", __dir__)
@@ -31,12 +32,14 @@ module GBS
   end
 
   def write_sources(dir, songs)
+    converter = ENV.fetch("XM2GB", "xm2gb")
+    XM2GB.check(converter)
     names = songs.each_with_index.map do |song, index|
       bank = index + 1
       prefix = "track_#{bank}"
       source = File.expand_path(song.source)
       inc = "#{prefix}.inc"
-      run(ENV.fetch("XM2GB", "xm2gb"), "--label-prefix=#{prefix}",
+      run(converter, "--label-prefix=#{prefix}",
           "--instruments-map=#{File.join(source, song.instruments)}",
           File.join(source, song.xm), out: File.join(dir, inc), chdir: dir)
       run(RbConfig.ruby, File.join(__dir__, "generate_song_asm.rb"), prefix, prefix, bank.to_s,

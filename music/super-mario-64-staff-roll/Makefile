@@ -42,8 +42,7 @@ sound-engine.o: $(SHARED_GB_LIB)/sound-engine.s $(SHARED_GB_LIB)/sound-engine.in
 	rgbasm $(SOUND_ENGINE_FLAGS) $(ROM_DELAY_FLAG) -I . -I $(SHARED_GB_LIB)/ -o $@ $(SHARED_GB_LIB)/sound-engine.s
 	$(ROM_DELAY_STAMP)
 
-song.inc: $(SONG_XM) instruments.txt
-	xm2gb --instruments-map=instruments.txt $< > $@
+include $(SHARED_GB_LIB)/song.mk
 
 .PHONY: clean
 
