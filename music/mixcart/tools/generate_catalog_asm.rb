@@ -1,6 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+require "date"
 require_relative "analyze_durations"
 require_relative "../../../lib/gb/tools/credits"
 
@@ -10,6 +11,12 @@ unless [3, 4].include?(ARGV.length)
 end
 
 manifest_path, songs_per_page_text, output_path, duration_override_text = ARGV
+edition_date = ENV.fetch("EDITION_DATE")
+unless edition_date.match?(/\A(?!0000)\d{4}-\d{2}-\d{2}\z/) &&
+       Date.valid_date?(*edition_date.split("-").map(&:to_i), Date::GREGORIAN)
+  abort "EDITION_DATE must be a valid date in YYYY-MM-DD format"
+end
+
 songs = CatalogLib.rom_songs(manifest_path)
 songs_per_page = Integer(songs_per_page_text, exception: false)
 if duration_override_text
@@ -42,6 +49,7 @@ end
 
 lines = []
 lines << "; Generated from #{manifest_path}; do not edit."
+lines << %(def EDITION_DATE equs "#{edition_date}")
 lines << "def AUTO_GAP_FRAMES equ #{AutoTiming.gap}"
 lines << "def SONG_COUNT equ #{songs.length}"
 lines << "def SONG_CATALOG_ENTRY_SIZE equ 14"

@@ -102,7 +102,8 @@ def MASTER_VOL_VALUE_ADDR equ MASTER_VOL_LABEL_ADDR + 12
 def MENU_CHANGE_SFX equ 1
 def MENU_SFX_OUTPUT_MASK equ $11
 def MENU_SFX_FRAME_COUNT equ 14
-def ROOT_LOGO_ADDR equ $9800 + 3 * 32 + 2
+def ROOT_LOGO_ADDR equ $9800 + 2 * 32 + 2
+def ROOT_DATE_ADDR equ $9800 + 6 * 32 + 5
 def ROOT_FOOTER_ADDR equ $9800 + 16 * 32 + 3
 def ROOT_CURSOR_COL equ 5
 def ROOT_OPTION_TEXT_COL equ 7
@@ -1916,6 +1917,7 @@ RootMenuStaticStrings:
             db (LogoTiles - FontTiles) / 16 + row * 16 + col
         endr
     endr
+    db HIGH(ROOT_DATE_ADDR), LOW(ROOT_DATE_ADDR), 10, "{EDITION_DATE}"
     db HIGH($9800 + ROOT_OPTION_ALBUM_ROW * 32 + ROOT_OPTION_TEXT_COL)
     db LOW($9800 + ROOT_OPTION_ALBUM_ROW * 32 + ROOT_OPTION_TEXT_COL)
     db 5, "ALBUM"
