@@ -17,7 +17,7 @@ super-mario-land_SONG_ASM := song.s
 super-mario-land_MAIN_ASM := main.s
 super-mario-land_PREFIX := super_mario_land
 super-mario-land_BANK := 1
-super-mario-land_QUIET_TAIL := 11898 140
+super-mario-land_QUIET_TAIL := 11870 140
 super-mario-land_TITLE := SUPER MARIO LAND
 
 ribbon_SOURCE := ../ribbon
@@ -50,7 +50,7 @@ green-hill-zone_SONG_ASM := song.s
 green-hill-zone_MAIN_ASM := main.s
 green-hill-zone_PREFIX := green_hill_zone
 green-hill-zone_BANK := 4
-green-hill-zone_QUIET_TAIL := 13560 192
+green-hill-zone_QUIET_TAIL := 13536 192
 green-hill-zone_TITLE := GREEN HILL ZONE
 # Green Hill needs a longer aggregate window because ROM-level VBlank timing
 # changes the sampled ch2 change rate over shorter windows.
@@ -85,7 +85,7 @@ take-on-me_SONG_ASM := song.s
 take-on-me_MAIN_ASM := main.s
 take-on-me_PREFIX := take_on_me
 take-on-me_BANK := 7
-take-on-me_QUIET_TAIL := 13699 84
+take-on-me_QUIET_TAIL := 13671 84
 take-on-me_TITLE := TAKE ON ME
 
 a-few-knights-in-gerudo-valley_SOURCE := ../a-few-knights-in-gerudo-valley
@@ -168,7 +168,7 @@ koopas-road_SONG_ASM := song.s
 koopas-road_MAIN_ASM := main.s
 koopas-road_PREFIX := koopas_road
 koopas-road_BANK := 15
-koopas-road_QUIET_TAIL := 9832 112
+koopas-road_QUIET_TAIL := 9814 112
 koopas-road_TITLE := KOOPAS ROAD
 koopas-road_DIFF_ARGS := --diff-frames 3600
 
@@ -189,7 +189,7 @@ rain-man_SONG_ASM := song.s
 rain-man_MAIN_ASM := main.s
 rain-man_PREFIX := rain_man
 rain-man_BANK := 17
-rain-man_QUIET_TAIL := 11952 72
+rain-man_QUIET_TAIL := 11904 72
 rain-man_TITLE := RAIN MAN
 rain-man_DIFF_ARGS := --diff-frames 3600
 
@@ -220,7 +220,7 @@ smooth-criminal_SONG_ASM := song.s
 smooth-criminal_MAIN_ASM := main.s
 smooth-criminal_PREFIX := smooth_criminal
 smooth-criminal_BANK := 20
-smooth-criminal_QUIET_TAIL := 14840 322
+smooth-criminal_QUIET_TAIL := 14826 322
 smooth-criminal_TITLE := SMOOTH CRIMINAL
 smooth-criminal_DIFF_ARGS := --diff-frames 3600 --diff-count-tolerance 18
 
@@ -241,7 +241,7 @@ there-must-be-an-angel_SONG_ASM := song.s
 there-must-be-an-angel_MAIN_ASM := main.s
 there-must-be-an-angel_PREFIX := there_must_be_an_angel
 there-must-be-an-angel_BANK := 22
-there-must-be-an-angel_QUIET_TAIL := 12262 238
+there-must-be-an-angel_QUIET_TAIL := 12248 238
 there-must-be-an-angel_TITLE := MUST BE AN ANGEL
 
 welcome-to-paradise_SOURCE := ../welcome-to-paradise
