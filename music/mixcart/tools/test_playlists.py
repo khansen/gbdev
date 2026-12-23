@@ -23,7 +23,7 @@ class PlaylistTest(unittest.TestCase):
         self.playlist = self.root / "today's songs.txt"
         self.env = os.environ.copy()
         for key in ("MAKEFLAGS", "MFLAGS", "MAKEOVERRIDES", "GNUMAKEFLAGS", "GBS_SONGS",
-                    "AUTO_GAP_FRAMES", "TRIM_QUIET_TAILS"):
+                    "EDITION_DATE", "AUTO_GAP_FRAMES", "TRIM_QUIET_TAILS"):
             self.env.pop(key, None)
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
 
@@ -56,6 +56,22 @@ class PlaylistTest(unittest.TestCase):
         start, end = symbols["SongCatalog"], symbols["SongCatalogEnd"]
         self.assertEqual((end - start) % 14, 0)
         return [struct.unpack_from("<BH", data, offset) for offset in range(start, end, 14)]
+
+    def test_edition_date(self):
+        self.copy_sources("music/ice-cap-zone")
+        song = "SONGS=ice-cap-zone"
+        self.make(song)
+        original = self.rom.read_bytes()
+        self.make(song, "EDITION_DATE=2028-02-29")
+        dated = self.rom.read_bytes()
+        # The date uses the font's digit tiles 1..10 and hyphen tile $28.
+        self.assertIn(bytes.fromhex("03 01 03 09 28 01 03 28 03 0a"), dated[:0x4000])
+        self.assertEqual(original[0x4000:], dated[0x4000:])
+        for date in ("", "2026-02-29", "2026-13-01", "2026-1-01", "20261223", "0000-01-01"):
+            self.assertIn("EDITION_DATE", self.make(song, f"EDITION_DATE={date}", fail=True))
+            self.assertEqual(self.rom.read_bytes(), dated)
+        self.make(song)
+        self.assertEqual(self.rom.read_bytes(), original)
 
     def test_automatic_timing(self):
         self.copy_sources("music/ribbon", "music/ice-cap-zone")

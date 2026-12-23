@@ -6,9 +6,10 @@ GENERATED_DIR := $(BUILD_DIR)/generated
 VENV := $(BUILD_DIR)/venv
 MANIFEST := songs.mk
 SONGS_PER_PAGE ?= 12
+EDITION_DATE ?= 2026-12-23
 AUTO_GAP_FRAMES ?= 0
 TRIM_QUIET_TAILS ?= 1
-export AUTO_GAP_FRAMES TRIM_QUIET_TAILS
+export EDITION_DATE AUTO_GAP_FRAMES TRIM_QUIET_TAILS
 SHARED_ENGINE_DIR := ../../lib/gb
 VERIFY_BUILD_DIR := $(BUILD_DIR)/verify-paging
 VERIFY_ROM := $(VERIFY_BUILD_DIR)/$(PROGRAM).gb
@@ -111,7 +112,7 @@ $(ROM): $(GENERATED_DIR)/sources.ok $(OBJS) FORCE
 
 $(BUILD_DIR)/main.o: src/main.s $(SHARED_ENGINE_DIR)/hardware.inc $(SOUND_ENGINE_INC) \
 		src/ui/font.bin src/ui/ball.bin src/ui/udlr.bin \
-		src/ui/mute.bin \
+		src/ui/mute.bin src/ui/logo.bin \
 		$(GENERATED_DIR)/catalog.inc FORCE
 	mkdir -p $(BUILD_DIR)
 	$(RGBASM) $(RGBASM_INCLUDES) -I $(GENERATED_DIR)/ -o $@ $<

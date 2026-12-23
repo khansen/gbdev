@@ -28,6 +28,8 @@ make clean
 ```
 
 `make` writes the ROM to `build/Mixcart.gb`.
+The title screen shows a fixed edition date. To use today's date, run
+`make EDITION_DATE="$(date +%F)"`.
 
 `make verify` runs the headless playback checks. It also builds fixture ROMs
 under `build/` for paging and short-duration auto-advance coverage.

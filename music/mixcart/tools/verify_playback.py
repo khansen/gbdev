@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import math
+import os
 import re
 import sys
 import warnings
@@ -44,11 +45,11 @@ ROOT_OPTION_ALBUM = 0
 ROOT_OPTION_SHUFFLE = 1
 ROOT_OPTION_SINGLES = 2
 ROOT_OPTION_LABELS = ("ALBUM", "SHUFFLE", "SINGLES")
-ROOT_TITLE_ROW = 4
-ROOT_HEADING_ROW = 6
+ROOT_LOGO_ROW = 2
+ROOT_LOGO_COL = 2
 ROOT_OPTION_ROWS = (9, 11, 13)
-ROOT_CURSOR_COL = 2
-ROOT_OPTION_TEXT_COL = 4
+ROOT_CURSOR_COL = 5
+ROOT_OPTION_TEXT_COL = 7
 PAUSE_OPTION_RESUME = 0
 PAUSE_OPTION_RESTART = 1
 PAUSE_OPTION_PREV = 2
@@ -88,6 +89,7 @@ CHANNEL_BUTTON_TOP_BASE = CHANNEL_INDICATOR_TOP_BASE + 32
 CHANNEL_BUTTON_BOTTOM_BASE = CHANNEL_BUTTON_TOP_BASE + 1
 CHANNEL_MUTE_TOP_BASE = CHANNEL_BUTTON_TOP_BASE + 16
 CHANNEL_MUTE_BOTTOM_BASE = CHANNEL_MUTE_TOP_BASE + 1
+ROOT_LOGO_BASE = CHANNEL_MUTE_TOP_BASE + 4
 MASTER_VOL_ROW = 11
 MASTER_VOL_COL = 2
 MASTER_VOL_VALUE_COL = MASTER_VOL_COL + len("MASTER VOL: ")
@@ -919,8 +921,13 @@ def require_root_menu(pyboy, addrs: dict[str, int], label: str) -> None:
     require(read_mem(pyboy, addrs["hMainState"]) == MAIN_STATE_ROOT_MENU, f"{label} is not in root menu")
     require_lcd_on(pyboy, addrs, label)
     require_window_hidden(pyboy, addrs, label)
-    require_vram_text(pyboy, ROOT_TITLE_ROW, 2, "MIXCART", f"{label} title")
-    require_vram_text(pyboy, ROOT_HEADING_ROW, 2, "PLAY MODE", f"{label} heading")
+    for row in range(3):
+        start = ROOT_LOGO_BASE + row * 16
+        require_vram_tiles(pyboy, ROOT_LOGO_ROW + row, ROOT_LOGO_COL,
+                           list(range(start, start + 16)), f"{label} logo row {row}")
+    if "EDITION_DATE" in os.environ:
+        require_vram_text(pyboy, 6, 5, os.environ["EDITION_DATE"], f"{label} edition date")
+    require_vram_text(pyboy, 16, 3, "MADE IN NORWAY", f"{label} footer")
 
     selected = read_mem(pyboy, addrs["hCurrentRootMenuItem"])
     require(0 <= selected < len(ROOT_OPTION_LABELS), f"{label} invalid root option {selected}")
