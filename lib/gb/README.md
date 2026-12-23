@@ -29,9 +29,9 @@ project's hardware register symbols from that file.
 
 ## Standalone startup delay
 
-The 26 music demos wait 30 sound updates (about half a second) after
-`StartSong`. The display and controls keep running. The wait happens
-once at startup and never at an order loop. Authored rests still play.
+Standalone demos wait 30 sound updates (about half a second) after
+`StartSong` by default. The display and controls keep running. The delay
+applies only at startup. Rests in the song are unchanged.
 
 ```sh
 make -C music/ice-cap-zone ROM_START_DELAY=0
@@ -46,8 +46,8 @@ assembler families in temporary builds.
 
 ## GBS builds
 
-In any of the 26 Game Boy music projects, run `make gbs` with RGBDS,
-`xm2gb` and Ruby installed. For example, from the repository root run
+Run `make gbs` in a Game Boy music project with RGBDS, `xm2gb` and Ruby
+installed. For example, from the repository root run
 `make -C music/ice-cap-zone gbs` and open `music/ice-cap-zone/IceCapZone.gbs`
 in a GBS player. For a batch build, run `./build-all.sh gbs` in `music/`.
 The script skips projects for other platforms.
@@ -74,8 +74,8 @@ definitions and 16-byte waveform as Mixcart. It calls `StartSong` on track
 selection and `UpdateSound` on every VBlank. The player handles looping
 duration. The generator reads the XM directly with `xm2gb` and takes
 `DefaultWavRam` from the demo's source, so it needs no graphics or built ROM.
-The two WLA-GB projects use their original music data with the current RGBDS
-engine for GBS. Their ROMs still use their historical embedded engines.
+WLA-GB projects use their original music data with the shared RGBDS engine
+for GBS. Their ROMs retain their embedded engines.
 
 Run `python3 lib/gb/tools/test_gbs.py` from the repository root to exercise
 the standalone builds, metadata, rebuilds and failure handling in temporary

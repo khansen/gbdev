@@ -2,21 +2,16 @@
 
 ## Goal
 
-Create a Game Boy ROM that collects selected tracked music projects from `music/`
-into one menu-driven compilation cartridge.
-
-The first implementation started as a two-song proof of concept. The current
-version expands that proof to a small multi-song edition while keeping the
-project structured so later editions can add more songs by updating a manifest,
-not by duplicating the whole program.
+Build a Game Boy music cartridge from the standalone projects in
+[`music/`](../). [`songs.mk`](songs.mk) defines the available songs and
+default order. A [custom playlist](README.md#build-a-custom-cartridge)
+can select and reorder them.
 
 ## Confirmed Requirements
 
 - Source projects live under `music/`.
-- Eligible source projects are identified from tracked `Makefile` files that
-  contain `rgbasm`, plus explicitly selected tracked WLA-GB projects that use
-  the same song data format.
-- Files not added to git are ignored for source project discovery.
+- Each selected song must use tracked source files. RGBASM is the default
+  assembler. Compatible WLA-GB projects use `<slug>_SOURCE_ASSEMBLER := wla-gb`.
 - The compilation project must not track copied song assets that can be derived
   from the standalone source projects.
 - Song source assets are consumed directly from the standalone projects and
@@ -28,10 +23,8 @@ not by duplicating the whole program.
   scrolling.
 - Selecting a song in `SINGLES`, or choosing `ALBUM` or `SHUFFLE`, enters Play
   Mode.
-- `ALBUM` plays songs in manifest order and loops back to the beginning.
-- The manifest song order is chronological by each selected project's
-  `SNOWBRO NNN` header string. The same order is used for `ALBUM`,
-  `SINGLES`, and Previous/Next Song.
+- `ALBUM` plays the selected playlist in order and loops back to the
+  beginning. `SINGLES` uses the same order.
 - `SHUFFLE` plays songs in a pseudo-random shuffled order and avoids repeating
   the same song until the current shuffle bag is exhausted.
 - Play Mode owns the full background nametable so future per-song
@@ -50,8 +43,7 @@ not by duplicating the whole program.
   the converted order and pattern data at build time.
 - Version 1 uses the generic channel-indicator visualization shared by many
   standalone projects. Custom per-song visualizations come later.
-- Version 1 should not copy per-song visualization assets. The priority is
-  proving music playback first, then scaling toward ten or more songs.
+- Keep per-song visualization assets in their standalone projects.
 - Bank switching is required. The design must assume the combined song data and
   future per-song visualization code/data will exceed 32 KiB.
 - Version 1 uses an MBC5 ROM-only cartridge configuration.
@@ -60,51 +52,6 @@ not by duplicating the whole program.
 - The ROM must work on DMG hardware. CGB enhancements may be added later only if
   they fall back cleanly on DMG.
 
-## Tracked Candidate Projects
-
-The following tracked projects were found with:
-
-```sh
-git grep -l rgbasm -- 'music/**/Makefile'
-```
-
-- `a-few-knights-in-gerudo-valley`
-- `bob-omb-battlefield`
-- `bubble-bop`
-- `cyndi-lauper-medley`
-- `dire-dire-docks`
-- `eh-eh-nothing-else-i-can-say`
-- `file-select`
-- `green-hill-zone`
-- `ice-cap-zone`
-- `its-8bit-time`
-- `koopas-road`
-- `live-and-learn`
-- `rain-man`
-- `ribbon`
-- `rockin-around-the-christmas-tree`
-- `save-your-tears`
-- `severance`
-- `smooth-criminal`
-- `super-mario-64-staff-roll`
-- `super-mario-land`
-- `take-on-me`
-- `there-must-be-an-angel`
-- `welcome-to-paradise`
-- `what-im-made-of`
-
-The following tracked WLA-GB-compatible project is also selected explicitly:
-
-- `risa-furanku-420`
-
-Non-`rgbasm` Game Boy projects are not part of the automatic discovery set, but
-may be added explicitly when their source assets are tracked and their
-hand-authored song wrapper syntax is supported by the generator. `risa-furanku-420`
-is included this way with `SOURCE_ASSEMBLER := wla-gb`. SMS/GG projects, GBA
-projects, and untracked directories remain excluded from this Game Boy
-compilation unless a future manifest entry and converter path intentionally
-support them.
-
 ## User-Facing Design
 
 ### Root Menu
@@ -112,7 +59,7 @@ support them.
 - The first screen is a root menu, not a splash screen.
 - The root menu contents should be vertically centered on the screen.
 - The root menu has three choices:
-  - `ALBUM`: play songs in manifest order, then loop back to the first song
+  - `ALBUM`: play songs in playlist order, then loop back to the first song
   - `SHUFFLE`: play songs in pseudo-random shuffled order
   - `SINGLES`: open the paged manual song list
 - UP and DOWN move the cursor.
@@ -133,8 +80,7 @@ support them.
 - A or START starts the selected song and enters Play Mode.
 - B returns to the root menu so the user can choose another playback mode
   without resetting the Game Boy.
-- The current catalog exceeds the default visible-row capacity, so the song list
-  uses page switching when the list exceeds the available song rows.
+- Page the list when the selected songs exceed the available rows.
 - The menu should show enough text to identify each song without relying on the
   source directory name alone.
 - The menu should not spend rows on obvious instruction text such as
@@ -185,10 +131,8 @@ scrolling one row at a time.
 `ALBUM` and `SHUFFLE` are automatic playback modes intended for unattended or
 visitor-facing convention use. They should not show the song list between songs.
 
-- `ALBUM` order is the `SONGS` order from `songs.mk`. Keep that manifest order
-  chronological by each selected project's `SNOWBRO NNN` header string.
-- The `SINGLES` song list should use the same chronological `SONGS` order so
-  the menu, `SONG X OF Y`, and Previous/Next Song behavior all agree.
+- The `ALBUM` order, `SINGLES` list, `SONG X OF Y` indicator and Album
+  Previous/Next commands must agree for the selected playlist.
 - `SHUFFLE` should use a shuffle bag: fill a WRAM array with each selected song
   index once, shuffle it with a small PRNG, and consume entries until the bag is
   exhausted. Refill and reshuffle after exhaustion.
@@ -367,25 +311,6 @@ The pause menu has five items:
 Pressing B while the pause menu is open always cancels the menu and resumes the
 song, regardless of the highlighted item.
 
-## Version 1 Song Set
-
-The version 1 song set is the selected entries in `music/mixcart/songs.mk`.
-The current edition contains the 24 tracked `rgbasm` Game Boy songs plus the
-explicit WLA-GB-compatible `risa-furanku-420` entry. Menu display titles are the
-manifest `*_TITLE` values, and each title must fit one 20-tile Game Boy row with
-the current menu margins.
-
-Reason: `super-mario-land` and `ribbon` were the low-risk pair used to validate
-the shared engine, bank switching, and menu/play state transitions. The full
-manifest now stresses the source-driven generation path, paging, bank switching,
-and verification across the tracked compatible Game Boy song catalog without
-adding per-song visualization assets yet.
-
-The full `ribbon` remix title is `Save Your Kisses For The Ole Rubber Duck`.
-Version 1 should use `Save Your Kisses` because it fits the 20-character Game
-Boy text width with side spacing. Scrolling or multi-line titles can be added
-later.
-
 ## Cartridge And Bank Model
 
 ### Cartridge Type
@@ -438,25 +363,9 @@ one 16 KiB switchable region mapped at `$4000-$7FFF`.
   - per-song wave RAM bytes
   - placeholder or future per-song visualization code/data
 
-The one-song-per-bank rule is intentionally conservative for version 1. Later
-editions can pack multiple small songs into one bank after the build can report
-per-section sizes reliably.
-
-Current selected GB music projects all fit within one 16 KiB bank for
-audio-only content. The measured largest current song banks are:
-
-- `cyndi-lauper-medley`: 14,282 bytes, 87.2% of one bank
-- `a-few-knights-in-gerudo-valley`: 13,779 bytes, 84.1% of one bank
-- `rockin-around-the-christmas-tree`: 10,699 bytes, 65.3% of one bank
-- `what-im-made-of`: 10,339 bytes, 63.1% of one bank
-- `ribbon`: 9,824 bytes, 60.0% of one bank
-
-The current 25-song edition uses banks 1-25 for audio-only song data. The
-explicit WLA-GB `risa-furanku-420` entry uses 4,610 bytes, 28.1% of one bank.
-With one song per bank, the 25 selected songs use 25 switchable song banks plus
-the fixed bank. That fits in a 512 KiB MBC5 ROM image configuration, which
-provides 32 total 16 KiB banks. Future per-song visualization code/data may
-require giving large songs extra banks or moving visualizers to separate banks.
+Each selected song must fit in its assigned 16 KiB bank. Custom playlists
+preserve bank assignments, so omitting songs may leave unused banks.
+Check the [size report](#size-and-map-inspection) for the selected edition.
 
 ### Bank Switching Rules
 
@@ -535,11 +444,6 @@ want the D-Pad Hero speed adjustment should opt into that behavior explicitly.
 `DefaultWavRam` is not part of the shared engine. Each song project owns its
 active wave-RAM table, and the compilation imports that per-song table from the
 source project.
-
-The original two-song proof of concept used `super-mario-land` and `ribbon` as a
-small first integration set. Per-song projects and the compilation project are
-assumed to use the latest sound-engine contract, so selected songs are treated as
-compatible with the shared engine.
 
 The main extraction risk was that `games/d-pad-hero/main.s` was monolithic: the
 sound engine, SFX support, WRAM/HRAM state, lookup tables, and game-specific
@@ -660,14 +564,15 @@ For each selected song, the manifest records:
   for explicitly selected compatible Game Boy projects
 - the assembly label prefix
 - the target ROM bank
-- the menu title
+- the menu title (`<slug>_TITLE`, at most 16 characters)
+- optional `<slug>_QUIET_TAIL` values for the measured pass length and
+  trailing quiet ticks
 - optional verifier-only `DIFF_ARGS` used by `make verify-diff` when a
   standalone ROM needs narrowly documented aggregate comparison tolerances
 
-The `SONGS` list is the user-facing album/menu order. It must follow the
-chronological `SNOWBRO NNN` header string from each selected source project's
-`main.s`. Keep the physical `<slug>_BANK` values explicit; they do not have to
-match the user-facing order as long as they remain valid and unique.
+The default `SONGS` list follows the `SNOWBRO NNN` release numbers in
+the source `main.s` files. An explicit `SONGS` or `PLAYLIST` build uses
+the supplied order. Each `<slug>_BANK` must be positive and unique.
 
 The build should depend directly on those source files. If a source XM,
 instrument map, `song.s`, or source `main.s` is touched, Make should regenerate
@@ -688,8 +593,8 @@ The build must validate selected source projects before generating song data:
   tracked by git; tracked files may still have local working-tree edits, and the
   build should use the working-tree contents
 - parse each selected source `main.s` for its `SNOWBRO NNN` header string,
-  reject duplicate release numbers, and verify that `SONGS` is chronological by
-  that number
+  reject duplicate release numbers and check chronological order for the
+  default playlist
 - write no timestamps, absolute paths, or environment-specific data to generated
   files
 - never modify source project files
@@ -752,52 +657,23 @@ from the source song instrument file.
 
 ## Song Catalog
 
-Keep a single source of truth for song metadata in `songs.mk`, which is included
-by the Makefile and parsed by the source-validation and catalog tools.
-
-Current manifest excerpt:
-
-```text
-SONGS := super-mario-land ribbon eh-eh-nothing-else-i-can-say \
-    save-your-tears cyndi-lauper-medley a-few-knights-in-gerudo-valley
-
-super-mario-land_SOURCE := ../super-mario-land
-super-mario-land_XM := SONG.XM
-super-mario-land_INSTRUMENTS := instruments.txt
-super-mario-land_SONG_ASM := song.s
-super-mario-land_MAIN_ASM := main.s
-super-mario-land_PREFIX := super_mario_land
-super-mario-land_BANK := 1
-super-mario-land_TITLE := SUPER MARIO LAND
-
-ribbon_SOURCE := ../ribbon
-ribbon_XM := SONG.XM
-ribbon_INSTRUMENTS := instruments.txt
-ribbon_SONG_ASM := song.s
-ribbon_MAIN_ASM := main.s
-ribbon_PREFIX := ribbon
-ribbon_BANK := 2
-ribbon_TITLE := SAVE YOUR KISSES
-
-eh-eh-nothing-else-i-can-say_SOURCE := ../eh-eh-nothing-else-i-can-say
-eh-eh-nothing-else-i-can-say_XM := SONG.XM
-eh-eh-nothing-else-i-can-say_INSTRUMENTS := instruments.txt
-eh-eh-nothing-else-i-can-say_SONG_ASM := song.s
-eh-eh-nothing-else-i-can-say_MAIN_ASM := main.s
-eh-eh-nothing-else-i-can-say_PREFIX := eh_eh_nothing_else_i_can_say
-eh-eh-nothing-else-i-can-say_BANK := 13
-eh-eh-nothing-else-i-can-say_TITLE := EH EH NOTHING
-```
+The Makefile and catalog tools read [songs.mk](songs.mk). See
+[Adding a song](README.md#adding-a-song) for the required fields.
 
 The generator simulates the converted order, row timing and speed commands.
 The first backward order jump starts the next pass. Its zero-based update
 index is the number of ticks to play. All active channels must agree, and
-the count must fit the 16-bit range 1 through 65,535. The ROM consumes that
-many updates without executing the first row of the loop.
+the count must fit the 16-bit range 1 through 65,535.
 
-`make duration-report` uses the same analyzer and shows seconds for
-convenience. `make verify-durations` checks a full Album including wrap,
-then probes the actual order jumps by allowing an extra tick in PyBoy.
+Album and Shuffle use the full pass unless quiet-tail trimming is enabled
+and the song has a verified `_QUIET_TAIL` entry. For those songs the
+countdown is the full pass minus the measured quiet tail plus 37 ticks.
+This allows up to seven ticks for settling and 30 ticks of
+silence. Singles always loops the full song.
+
+`make duration-report` shows full and automatic playback lengths for
+the selected songs. `make verify-durations` checks Album wraparound
+and probes the full loop points in PyBoy.
 
 Generated catalog data in assembly should include:
 
@@ -1061,7 +937,7 @@ The build should fail if:
 - two songs produce the same label prefix
 - two songs use the same explicit song bank
 - two selected songs use the same `SNOWBRO NNN` release number
-- `SONGS` is not ordered by selected projects' `SNOWBRO NNN` release numbers
+- the default playlist is out of `SNOWBRO NNN` release order
 - a menu title is too long for one menu row
 - active channels disagree on duration or have no loop within 1..65535 ticks
 - a song combines unused channels and speed commands that re-enable them
@@ -1071,38 +947,28 @@ The build should fail if:
 
 ## Size And Map Inspection
 
-Standalone ROMs are currently padded to 32 KiB by `rgbfix -p 0xFF`, so their
-file size alone does not show real code/data usage.
-
-Implementation should inspect `Mixcart.map` after linking and report:
-
-- total fixed-bank usage
-- usage per song bank
-- remaining bytes per bank
-- generated song data size per song
-- visualization code/data size per song when visualizers are added
-
-For the POC, exact size packing is less important than proving the banked engine
-contract. Later editions should use the map data to decide whether multiple
-songs can share a bank.
+Run `make size-report` in `music/mixcart/` with the same playlist options
+as the ROM build. The report reads `build/Mixcart.map` and shows fixed-bank
+usage and the size of each song bank. The padded ROM size alone cannot
+show how much room a song has left.
 
 ## Testing And Acceptance Criteria
 
 Version 1 is acceptable when:
 
 - The compilation ROM builds from a clean checkout plus tracked selected assets.
-- Only the songs selected in `songs.mk` appear in the menu.
+- Only songs in the selected playlist appear in the menu.
 - The root menu can choose `ALBUM`, `SHUFFLE`, or `SINGLES`.
 - Root-menu, song-list, and pause-menu selection changes play the D-Pad Hero
   menu-change sound effect; confirmation and cancel actions do not.
 - `SINGLES` opens the paged song list.
-- `ALBUM` and `SINGLES` use the chronological `SNOWBRO NNN` release order from
-  the selected source projects.
+- `ALBUM` and `SINGLES` follow release order by default and the supplied
+  order for custom playlists.
 - Entering `SINGLES` from the root menu resets the selected song to the first
   song, even if `ALBUM` or `SHUFFLE` last played a different song.
 - B from the `SINGLES` song list returns to the root menu.
 - The song-list selection can move and start each song.
-- `ALBUM` starts songs in manifest order and advances by per-song duration,
+- `ALBUM` starts songs in playlist order and advances by per-song duration,
   using a short-duration verifier fixture for bounded automated coverage.
 - `ALBUM` Play Mode shows `SONG X OF Y` and updates the value after automatic,
   previous-song, and next-song transitions.

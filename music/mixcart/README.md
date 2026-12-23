@@ -1,7 +1,7 @@
 # Mixcart for Game Boy
 
-This project builds the Game Boy music compilation ROM from the tracked
-source-of-truth song projects in `music/`.
+Mixcart builds a Game Boy music cartridge from the standalone projects
+in [music/](../).
 
 ## Requirements
 
@@ -76,10 +76,9 @@ are needed. To run the playlist build tests, use
 
 ## Build a multi-track GBS
 
-Run `make gbs` to create `build/Mixcart.gbs` with all 25 tracks in the
-order listed in [songs.mk](songs.mk). A GBS player selects tracks and
-controls how long they loop. The cartridge's menu, automatic transitions
-and duration settings are separate.
+Run `make gbs` to create `build/Mixcart.gbs` with all tracks in the
+order listed in [songs.mk](songs.mk). The GBS player controls track
+selection and looping.
 
 For a shorter GBS, use the project names in the desired order.
 
@@ -87,11 +86,9 @@ For a shorter GBS, use the project names in the desired order.
 make gbs GBS_SONGS='ice-cap-zone live-and-learn risa-furanku-420' GBS_TITLE='My Mixcart'
 ```
 
-The list must contain 1–31 distinct names from the manifest. The builder
-assigns one consecutive bank per song. The limit keeps bank numbers within
-the five bits supported by Game Music Emu. The `GBS_SONGS` setting affects
-only the GBS. Even `make all gbs GBS_SONGS=ice-cap-zone` builds the full
-cartridge. To restore the full sound file, run `make gbs` again.
+Use 1–31 distinct names from [songs.mk](songs.mk). The limit keeps the
+GBS compatible with Game Music Emu. `GBS_SONGS` affects only the GBS.
+Run `make gbs` again to restore the full track list.
 [Metadata settings](../../lib/gb/README.md#gbs-builds) also apply here.
 GBS v1 has a single title and artist field for the entire file. Multi-track
 builds credit `Various Artists / arr. K.Hansen`. A one-track selection uses
@@ -129,7 +126,7 @@ and B cancel/back actions, do not play a sound effect.
    - `<slug>_MAIN_ASM`
    - `<slug>_PREFIX`
    - `<slug>_BANK`
-   - `<slug>_TITLE`
+   - `<slug>_TITLE` (up to 16 characters)
 5. Add `<slug>_SOURCE_ASSEMBLER := wla-gb` only for explicitly supported
    WLA-GB projects. RGBASM is the default.
 6. Use the generic visualizer by default. Add visualizer hook fields only when
@@ -141,12 +138,9 @@ and B cancel/back actions, do not play a sound effect.
 
 ## Song timing
 
-Singles loops the complete arrangement. Album and Shuffle normally play
-one pass, shortening only the long quiet endings checked in `songs.mk`.
-The 22 measured endings retain 37 ticks after the last active channel,
-allowing up to seven ticks for the output to settle and another 30
-(about half a second) of quiet. Dire, Dire Docks, Ice Cap Zone and Risa
-Furanku 420 retain their full endings. No opening notes or rests change.
+Singles loops the complete arrangement. Album and Shuffle shorten long
+quiet endings marked in [songs.mk](songs.mk), leaving about half a second
+of silence after the fade. All other songs play a full pass.
 
 ```sh
 make AUTO_GAP_FRAMES=30
@@ -177,15 +171,5 @@ because the engine writes the new speed to every channel.
 
 If you press Start on the last tick, Resume advances to the next song.
 
-`make verify-durations` plays the entire Album through wraparound in PyBoy.
-It counts calls to the sound engine and checks that no song restarts early.
-A second run restores the skipped tail in emulator memory and checks
-that every active channel enters its loop exactly one tick after the full
-pass. It also checks the measured trailing channel levels. Both runs count
-the gap frames separately and require silent routing throughout each wait.
-Use the same `SONGS` or `PLAYLIST` option as for the build to test a subset.
-
-A separate 30-frame fixture in `make verify` checks gap controls, manual
-changes and pause in Album and Shuffle. The short auto-advance fixture uses
-`SONG_DURATION_TICKS_OVERRIDE=61` to exercise transitions quickly. Omit
-this test override for listening and for `make verify-durations`.
+`make verify-durations` checks the full Album, loop points and gaps in
+PyBoy. Use the same `SONGS` or `PLAYLIST` option as for the build.

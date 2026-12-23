@@ -5,22 +5,17 @@
 Run `make test` from the repository root. The tests run on Linux and macOS
 without an emulator or the music converters.
 
-- `make test-sound` uses Ruby and RGBDS (tested with 1.0.4) to assemble and
-  link the sound engine with all 64 combinations of feature flags.
-- `make test-cues` uses a C compiler and Python 3 to check xm2cues against
-  the three D-pad Hero cue files and exercise empty and malformed modules.
+- `make test-sound` uses Ruby and RGBDS to check all sound engine flag
+  combinations.
+- `make test-cues` uses a C compiler and Python 3 to check `xm2cues`
+  against D-Pad Hero cues and malformed inputs.
 
-CI also runs `scripts/ci/check-music.sh` on Linux and macOS. It regenerates
-the tracked Game Boy song includes, builds the demos in temporary directories,
-checks the startup delay, note cuts and noise, and plays the standalone and
-multi-track GBS files with Game Music Emu. It verifies Mixcart controls,
-timing, playback against standalone builds, and custom ROM and GBS playlists.
-
-To repeat these checks locally, use a clean checkout with the Game Boy
-build tools below, activate a Python environment with PyBoy and NumPy,
-and install Game Music Emu. If Python cannot find it, set `LIBGME` to the
-shared library path. Run the script from the repository root. It regenerates
-`song.inc` in disposable copies and checks it against the tracked files.
+[CI](.github/workflows/ci.yml) also checks music builds, playback and
+custom playlists. To run the [music checks](scripts/ci/check-music.sh)
+locally, use a clean checkout with the [Game Boy build tools](#game-boy)
+and Game Music Emu installed. Activate a Python environment with PyBoy and
+NumPy and run `scripts/ci/check-music.sh` from the repository root. Set
+`LIBGME` to the shared library path if Python cannot find it.
 
 ## How to build the projects
 
