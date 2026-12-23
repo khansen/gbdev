@@ -13,8 +13,7 @@ $(OUT): $(OFILES) Makefile linkfile
 main.o: main.s $(CHRS) song.s song.inc
 	$(CC) $(CFLAGS) $@ $<
 
-song.inc: song.xm instruments.txt
-	xm2gb --channels=0,1,2,3,4,5,6,7,8,9,10,11,12 --instruments-map=instruments.txt $< > $@
+include ../../lib/z80/song.mk
 
 .PHONY: clean
 

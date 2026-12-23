@@ -31,7 +31,7 @@ jobs:
             echo "$(brew --prefix bison)/bin" >> "$GITHUB_PATH"
           else
             sudo apt-get update
-            sudo apt-get install -y bison cmake ruby zlib1g-dev
+            sudo apt-get install -y bison cmake ruby zlib1g-dev binutils-arm-none-eabi
           fi
           python3 -m venv "$RUNNER_TEMP/gb-python"
           "$RUNNER_TEMP/gb-python/bin/python" -m pip install --only-binary=:all: pyboy==2.9.1 numpy==2.5.5
@@ -50,3 +50,20 @@ jobs:
                             LFLAGS="-fsanitize=address,undefined"
       - name: Verify Game Boy demos, GBS playback and Mixcart editions
         run: scripts/ci/check-music.sh
+      - name: Regenerate and assemble Game Gear, Master System and GBA music
+        if: runner.os == 'Linux'
+        run: |
+          for dir in music/*-gg music/*-sms; do
+            for converter in false xm2gb; do
+              if make -B -C "$dir" XM2GB="$converter" song.inc; then
+                echo "Unexpected success with $converter in $dir"
+                exit 1
+              fi
+              git diff --exit-code -- "$dir/song.inc"
+            done
+            make -B -C "$dir"
+          done
+          for song in music/*/song_data.s; do
+            make -B -C "$(dirname "$song")"
+          done
+          git diff --exit-code -- 'music/*/song.inc' 'music/*/song_data.s'

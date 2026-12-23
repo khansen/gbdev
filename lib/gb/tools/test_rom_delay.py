@@ -61,6 +61,26 @@ def opening(rom, delay):
 
 
 class RomDelayTest(unittest.TestCase):
+    def check_wla_cuts(self, project, rom):
+        # Exercise the two embedded players with a held cut after
+        # vibrato, then another cut without a new note.
+        (project / "song.inc").write_text("""song_song:
+.db 0,5, $ff,$ff,$ff
+.dw song_instrument_table, test_patterns
+.db 0,$fe,0
+test_patterns:
+.dw held_cut
+held_cut:
+.db 3,$07, $b0,$e4,$73,$24, $e8,4,$f3, $df,$e8,4,$f3
+""")
+        build(project, "clean")
+        build(project, "ROM_START_DELAY=0")
+        trace = opening(rom, 0)
+        # Track 0 effect kind, position and master volume without pointers.
+        actual = [(s[6], s[8], s[11]) for s in trace[6:16]]
+        self.assertEqual(actual, [(8, tick, 0xf0 if tick < 5 else 0)
+                                  for tick in range(1, 6)] * 2)
+
     def test_standalone(self):
         projects = [p.parent for p in sorted((ROOT / "music").glob("*/Makefile"))
                     if "rom-start.mk" in p.read_text()]
@@ -78,6 +98,12 @@ class RomDelayTest(unittest.TestCase):
                 build(project, "song.inc")
                 self.assertEqual((source / "song.inc").read_bytes(), (project / "song.inc").read_bytes(),
                                  f"{source.name}: regenerate song.inc with make -B song.inc")
+                if source.name in ("ice-cap-zone", "risa-furanku-420"):
+                    old = project / "old-xm2gb"
+                    old.write_text("#!/bin/sh\necho xm2gb 5.0.0\n")
+                    old.chmod(0o755)
+                    build(project, "-B", "song.inc", "XM2GB=./old-xm2gb", status=2)
+                    self.assertEqual((source / "song.inc").read_bytes(), (project / "song.inc").read_bytes())
                 build(project, "ROM_START_DELAY=0")
                 rom, = project.glob("*.gb")
                 baseline = rom.read_bytes()
@@ -104,6 +130,8 @@ class RomDelayTest(unittest.TestCase):
                     self.assertEqual(rom.read_bytes(), baseline)
                     build(project, "clean")
                     self.assertFalse(list(project.glob(".*.delay")))
+                if source.name in ("live-and-learn-wla-dx", "risa-furanku-420"):
+                    self.check_wla_cuts(project, rom)
 
 
 if __name__ == "__main__":

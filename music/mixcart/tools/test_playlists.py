@@ -122,6 +122,11 @@ class PlaylistTest(unittest.TestCase):
         song = "SONGS=ice-cap-zone"
         self.make(song)
         original = self.rom.read_bytes()
+        old = self.project / "old-xm2gb"
+        old.write_text("#!/bin/sh\necho xm2gb 5.0.0\n")
+        old.chmod(0o755)
+        self.assertIn("5.0.1", self.make(song, "XM2GB=./old-xm2gb", fail=True))
+        self.assertEqual(self.rom.read_bytes(), original)
         message = self.make("-B", song, "XM2GB=xm2gb --channels=0,1,3", fail=True)
         self.assertIn("would enable an unused channel", message)
         self.assertEqual(self.rom.read_bytes(), original)

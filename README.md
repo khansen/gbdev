@@ -22,13 +22,12 @@ NumPy and run `scripts/ci/check-music.sh` from the repository root. Set
 ### Game Boy
 
 - Install rgbds: https://rgbds.gbdev.io/ (tested on version: 0.9.1)
-- Clone the repository https://github.com/khansen/xm2nes/, check out the `xm2gb` branch, build and install the `xm2gb` tool
+- Install [xm2gb](https://github.com/khansen/xm2nes/tree/xm2gb) 5.0.1 or newer.
 - In a project folder (e.g., `music/super-mario-land/`), run `make`
 
 Some projects use the [WLA-DX assembler](https://github.com/vhelin/wla-dx)
-(tested with 10.8). Regenerating their music includes requires Ruby and
-`lib/gb/tools/generate_wla_song.rb` to convert RGBDS data directives to
-WLA syntax. Ruby is also required for GBS and Mixcart builds.
+(tested with 10.8). Install Ruby to regenerate Game Boy songs or build
+GBS files and Mixcart.
 
 Use `make gbs` in a Game Boy music directory for a standalone sound file.
 See [GBS builds](lib/gb/README.md#gbs-builds) for metadata and batch builds.
@@ -36,6 +35,14 @@ See [GBS builds](lib/gb/README.md#gbs-builds) for metadata and batch builds.
 Build [Mixcart](music/mixcart/) with `make -C music/mixcart`. The output is
 `music/mixcart/build/Mixcart.gb`. For a multi-track sound file, run
 `make -C music/mixcart gbs` to create `music/mixcart/build/Mixcart.gbs`.
+
+### Game Gear and Master System
+
+Use WLA-DX with `wla-z80` and `wlalink`. To regenerate songs, build
+`xm2gb` from the [converter repository](https://github.com/khansen/xm2nes)
+and install it under its branch name, `xm2gb-wla-dx` for Game Gear or
+`xm2gb-wla-dx-nextgen` for Master System. You can also specify the
+executable with `make XM2GB=/path/to/converter`.
 
 ### Game Boy Advance
 

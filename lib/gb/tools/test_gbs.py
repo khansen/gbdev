@@ -42,6 +42,7 @@ def make(directory, *args, fail=False):
     result = subprocess.run(command, cwd=directory, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if (result.returncode != 0) != fail:
         raise AssertionError(f"{directory.name}: {args}: {result.stdout.decode(errors='replace')}")
+    return result.stdout
 
 
 class GBSTests(unittest.TestCase):
@@ -116,6 +117,12 @@ class GBSTests(unittest.TestCase):
         make(directory, "gbs")
         self.assertEqual(path.read_bytes(), default)
         mtime = path.stat().st_mtime_ns
+        old = directory / "old-xm2gb"
+        old.write_text("#!/bin/sh\necho xm2gb 5.0.0\n")
+        old.chmod(0o755)
+        error = make(directory, "gbs", "XM2GB=./old-xm2gb", fail=True)
+        self.assertIn(b"5.0.1", error)
+        self.assertEqual(path.read_bytes(), default)
         (directory / "converter").symlink_to(shutil.which("xm2gb"))
         make(directory, "-B", "gbs", "XM2GB=./converter")
         self.assertEqual(mtime, path.stat().st_mtime_ns)
