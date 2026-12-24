@@ -131,7 +131,7 @@ $(GENERATED_DIR)/%.o: $(GENERATED_DIR)/%.s $(GENERATED_DIR)/%.inc
 define SONG_RULES
 $(GENERATED_DIR)/$(1).s: $($(1)_SOURCE)/$($(1)_SONG_ASM) $($(1)_SOURCE)/$($(1)_MAIN_ASM) $(SHARED_ENGINE_DIR)/tools/generate_song_asm.rb Makefile $(GENERATED_DIR)/$(1).inc | $(GENERATED_DIR)/sources.ok
 	mkdir -p $(GENERATED_DIR)
-	$(RUBY) $(SHARED_ENGINE_DIR)/tools/generate_song_asm.rb $(1) $($(1)_PREFIX) $($(1)_BANK) \
+	$(RUBY) $(SHARED_ENGINE_DIR)/tools/generate_song_asm.rb $(1) $($(1)_PREFIX) auto \
 		$($(1)_SOURCE)/$($(1)_SONG_ASM) \
 		$($(1)_SOURCE)/$($(1)_MAIN_ASM) \
 		$(GENERATED_DIR)/$(1).inc $$@ \

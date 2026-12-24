@@ -61,8 +61,8 @@ make PLAYLIST="$HOME/songs.txt" verify
 
 Album and Singles follow the file order. Shuffle draws from the same songs.
 Blank lines are ignored. Empty lists, duplicate entries and unknown names
-fail the build. Only the selected projects need to be present. Each keeps
-its assigned bank, so a shorter playlist can still produce a full-size ROM.
+fail the build. Only the selected projects need to be present. The linker
+packs them into shared ROM banks, so shorter playlists can produce smaller ROMs.
 
 For a quick build, pass the list directly instead of using a file.
 
@@ -127,7 +127,6 @@ and B cancel/back actions, do not play a sound effect.
    - `<slug>_SONG_ASM`
    - `<slug>_MAIN_ASM`
    - `<slug>_PREFIX`
-   - `<slug>_BANK`
    - `<slug>_TITLE` (up to 16 characters)
 5. Add `<slug>_SOURCE_ASSEMBLER := wla-gb` only for explicitly supported
    WLA-GB projects. RGBASM is the default.

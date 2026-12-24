@@ -11,10 +11,9 @@ current_romx_bank = nil
 songs = []
 
 File.readlines(map_path).each do |line|
-  if (match = line.match(/\A\s*(ROM0|ROMX|WRAM0|HRAM):\s+(\d+) bytes used \/ (\d+) free(?: in (\d+) banks)?/))
+  if (match = line.match(/\A\s*(ROM0|ROMX|WRAM0|HRAM):\s+(\d+) bytes used \/ (\d+) free( in \d+ banks?)?/))
     total = match[2].to_i + match[3].to_i
-    bank_count = match[4] ? " in #{match[4]} bank(s)" : ""
-    puts format("%-5s %5d / %5d bytes used%s", match[1], match[2].to_i, total, bank_count)
+    puts format("%-5s %5d / %5d bytes used%s", match[1], match[2].to_i, total, match[4])
     next
   end
 
@@ -32,7 +31,11 @@ end
 unless songs.empty?
   puts
   puts "Song banks:"
-  songs.each do |bank, slug, bytes|
-    puts format("  bank %3d  %-32s %5d / 16384 bytes (%5.1f%%)", bank, slug, bytes, bytes * 100.0 / 16_384)
+  songs.group_by(&:first).each do |bank, entries|
+    used = entries.sum(&:last)
+    puts format("  bank %3d  %5d / 16384 bytes (%5.1f%%)", bank, used, used * 100.0 / 16_384)
+    entries.each do |_, slug, bytes|
+      puts format("            %5d  %s", bytes, slug)
+    end
   end
 end
