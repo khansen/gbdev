@@ -58,7 +58,7 @@ lines << "def SONG_PAGE_COUNT equ #{page_count}"
 lines << ""
 lines << "SongCatalog:"
 songs.each_with_index do |song, index|
-  lines << "    db #{song.bank}"
+  lines << "    db BANK(#{song.prefix}_song)"
   lines << "    dw #{durations.fetch(index)}"
   lines << "    dw #{song.prefix}_song"
   lines << "    dw #{song.prefix}_wave_ram"

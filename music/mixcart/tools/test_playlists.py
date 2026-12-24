@@ -50,12 +50,39 @@ class PlaylistTest(unittest.TestCase):
         data = rom.read_bytes()
         symbols = {}
         for line in rom.with_suffix(".sym").read_text().splitlines():
-            if line.startswith("00:"):
-                addr, name = line.split()
-                symbols[name] = int(addr[3:], 16)
-        start, end = symbols["SongCatalog"], symbols["SongCatalogEnd"]
+            if not line or line.startswith(";"):
+                continue
+            addr, name = line.split()
+            symbols[name] = tuple(int(part, 16) for part in addr.split(":"))
+        start, end = symbols["SongCatalog"][1], symbols["SongCatalogEnd"][1]
         self.assertEqual((end - start) % 14, 0)
-        return [struct.unpack_from("<BH", data, offset) for offset in range(start, end, 14)]
+        # Songs in the same bank must still select their own descriptor and wave.
+        songs = {addr: name.removesuffix("_song") for name, addr in symbols.items() if name.endswith("_song")}
+        entries = []
+        for offset in range(start, end, 14):
+            bank, ticks, song, wave = struct.unpack_from("<BHHH", data, offset)
+            self.assertTrue(0 < bank < len(data) // 0x4000)
+            prefix = songs[bank, song]
+            self.assertEqual((bank, wave), symbols[prefix + "_wave_ram"])
+            self.assertEqual(wave % 256, 0, prefix)
+            entries.append((prefix, ticks))
+        self.assertCountEqual([name for name, _ in entries], songs.values())
+        return entries
+
+    def test_shared_banks(self):
+        self.copy_sources("music/ice-cap-zone", "music/ribbon", "music/cyndi-lauper-medley")
+        pair = "SONGS=ice-cap-zone ribbon"
+        self.make(pair)
+        original = self.rom.read_bytes()
+        self.assertEqual(len(original), 32 * 1024)
+        self.assertEqual(self.catalog(), [("ice_cap_zone", 7488), ("ribbon", 9433)])
+        # Adding a second large song forces the linker to use another bank.
+        self.make(pair + " cyndi-lauper-medley")
+        self.assertEqual(self.rom.stat().st_size, 64 * 1024)
+        self.assertEqual([name for name, _ in self.catalog()],
+                         ["ice_cap_zone", "ribbon", "cyndi_lauper_medley"])
+        self.make(pair)
+        self.assertEqual(self.rom.read_bytes(), original)
 
     def test_edition_date(self):
         self.copy_sources("music/ice-cap-zone")
@@ -78,13 +105,13 @@ class PlaylistTest(unittest.TestCase):
         option = "SONGS=ice-cap-zone ribbon"
         self.make(option)
         trimmed = self.rom.read_bytes()
-        self.assertEqual(self.catalog(), [(5, 7488), (2, 9520 - 124 + 37)])
+        self.assertEqual(self.catalog(), [("ice_cap_zone", 7488), ("ribbon", 9520 - 124 + 37)])
         for gap in (1, 30, 255):
             self.make(option, f"AUTO_GAP_FRAMES={gap}")
             self.assertNotEqual(self.rom.read_bytes(), trimmed)
-            self.assertEqual(self.catalog(), [(5, 7488), (2, 9433)])
+            self.assertEqual(self.catalog(), [("ice_cap_zone", 7488), ("ribbon", 9433)])
         self.make(option, "TRIM_QUIET_TAILS=0")
-        self.assertEqual(self.catalog(), [(5, 7488), (2, 9520)])
+        self.assertEqual(self.catalog(), [("ice_cap_zone", 7488), ("ribbon", 9520)])
         self.make(option)
         self.assertEqual(self.rom.read_bytes(), trimmed)
         for invalid in ("TRIM_QUIET_TAILS=2", "AUTO_GAP_FRAMES=", "AUTO_GAP_FRAMES=-1",
@@ -97,7 +124,7 @@ class PlaylistTest(unittest.TestCase):
         self.assertIn("recheck QUIET_TAIL", self.make(option, fail=True))
         self.assertEqual(self.rom.read_bytes(), trimmed)
         self.make(option, "TRIM_QUIET_TAILS=0")
-        self.assertEqual(self.catalog(), [(5, 7488), (2, 9520)])
+        self.assertEqual(self.catalog(), [("ice_cap_zone", 7488), ("ribbon", 9520)])
 
     def test_credits(self):
         self.copy_sources("music/ice-cap-zone", "music/ribbon")
@@ -124,14 +151,14 @@ class PlaylistTest(unittest.TestCase):
         song = "SONGS=ice-cap-zone"
         for ticks in (1, 255, 256, 257, 65535):
             self.make(song, f"SONG_DURATION_TICKS_OVERRIDE={ticks}")
-            self.assertEqual(self.catalog(), [(5, ticks)])
+            self.assertEqual(self.catalog(), [("ice_cap_zone", ticks)])
         original = self.rom.read_bytes()
         for invalid in ("", "0", "-1", "65536", "001", "1.5", "2 3", "x", "1'2"):
             message = self.make(song, f"SONG_DURATION_TICKS_OVERRIDE={invalid}", fail=True)
             self.assertIn("1..65535 ticks", message)
             self.assertEqual(self.rom.read_bytes(), original)
         self.make(song)
-        self.assertEqual(self.catalog(), [(5, 7488)])
+        self.assertEqual(self.catalog(), [("ice_cap_zone", 7488)])
 
     def test_speed_command_with_unused_channel(self):
         self.copy_sources("music/ice-cap-zone")
@@ -154,8 +181,8 @@ class PlaylistTest(unittest.TestCase):
         self.make("-n", option)
         self.assertFalse(self.rom.parent.exists())
         self.make(option, "all", "gbs", "GBS_SONGS=ice-cap-zone")
-        risa = (25, 16420)
-        ice_cap = (5, 7488)
+        risa = ("risa_furanku_420", 16420)
+        ice_cap = ("ice_cap_zone", 7488)
         self.assertEqual(self.catalog(), [risa, ice_cap])
         self.assertEqual(self.rom.with_suffix(".gbs").read_bytes()[4], 1)
         original = self.rom.read_bytes()
@@ -206,9 +233,9 @@ class PlaylistTest(unittest.TestCase):
         self.assertEqual(self.playlist.read_text(), "risa-furanku-420\n")
         for subdir in (".", "verify-paging", "verify-auto", "verify-gap"):
             linked = self.rom.parent / subdir / self.rom.name
-            self.assertEqual([bank for bank, _ in self.catalog(linked)], [5])
+            self.assertEqual([name for name, _ in self.catalog(linked)], ["ice_cap_zone"])
         self.make(option)
-        self.assertEqual([bank for bank, _ in self.catalog()], [25])
+        self.assertEqual(self.catalog(), [("risa_furanku_420", 16420)])
 
     def test_non_file_destinations(self):
         self.copy_sources("music/ice-cap-zone")
@@ -234,6 +261,7 @@ class PlaylistTest(unittest.TestCase):
         self.copy_sources("music")
         self.make()
         original = self.rom.read_bytes()
+        self.assertLessEqual(len(original), 256 * 1024, "default cartridge exceeds 256 KiB")
         count = len(self.catalog())
         self.make("SONGS=ice-cap-zone", "all", "gbs")
         self.assertEqual(len(self.catalog()), 1)

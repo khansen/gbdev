@@ -356,15 +356,16 @@ one 16 KiB switchable region mapped at `$4000-$7FFF`.
   - song catalog table
   - bank-switch helper
 - `ROMX` song banks:
-  - one song per bank for version 1
   - the song descriptor
   - generated song patterns/order data
   - hand-authored instrument table and envelope data
   - per-song wave RAM bytes
   - placeholder or future per-song visualization code/data
 
-Each selected song must fit in its assigned 16 KiB bank. Custom playlists
-preserve bank assignments, so omitting songs may leave unused banks.
+Each song must fit in one 16 KiB bank. The linker can place multiple
+songs in a bank. Align each song to 256 bytes to preserve pattern pointer
+page crossings and sound engine timing. Use `BANK(<prefix>_song)` for the
+catalog bank number, independent of playlist order.
 Check the [size report](#size-and-map-inspection) for the selected edition.
 
 ### Bank Switching Rules
@@ -563,7 +564,6 @@ For each selected song, the manifest records:
 - the source assembler syntax, defaulting to `rgbasm`; `wla-gb` is supported
   for explicitly selected compatible Game Boy projects
 - the assembly label prefix
-- the target ROM bank
 - the menu title (`<slug>_TITLE`, at most 16 characters)
 - optional `<slug>_QUIET_TAIL` values for the measured pass length and
   trailing quiet ticks
@@ -572,7 +572,7 @@ For each selected song, the manifest records:
 
 The default `SONGS` list follows the `SNOWBRO NNN` release numbers in
 the source `main.s` files. An explicit `SONGS` or `PLAYLIST` build uses
-the supplied order. Each `<slug>_BANK` must be positive and unique.
+the supplied order.
 
 The build should depend directly on those source files. If a source XM,
 instrument map, `song.s`, or source `main.s` is touched, Make should regenerate
@@ -636,7 +636,7 @@ compilation assembly remains RGBDS syntax and must still be assembled with
 Recommended generated shape:
 
 ```asm
-SECTION "Song <slug>", ROMX, BANK[<bank>]
+SECTION "Song <slug>", ROMX, ALIGN[8]
 
 ; Generated from <source>/song.s with labels rewritten to <prefix>_*
 <prefix>_instrument_table:
@@ -689,6 +689,7 @@ Generated catalog data in assembly should include:
 The default generated visualizer fields should point at the ROM0 generic
 visualizer handlers. Custom per-song visualizers can opt in later by adding
 manifest fields for their visualizer bank and lifecycle pointers.
+For hooks sharing a song section, derive the bank from the song label at link time.
 
 The visualizer dispatcher must restore the active song bank after each hook
 returns, so banked visualization code cannot break later sound-engine reads.
@@ -935,22 +936,20 @@ The build should fail if:
   assembler
 - a selected source asset is missing or untracked
 - two songs produce the same label prefix
-- two songs use the same explicit song bank
 - two selected songs use the same `SNOWBRO NNN` release number
 - the default playlist is out of `SNOWBRO NNN` release order
 - a menu title is too long for one menu row
 - active channels disagree on duration or have no loop within 1..65535 ticks
 - a song combines unused channels and speed commands that re-enable them
 - `SONGS_PER_PAGE` is zero or larger than the supported visible row count
-- a song bank overflows
+- a single song exceeds 16 KiB
 - fixed-bank code overflows
 
 ## Size And Map Inspection
 
 Run `make size-report` in `music/mixcart/` with the same playlist options
 as the ROM build. The report reads `build/Mixcart.map` and shows fixed-bank
-usage and the size of each song bank. The padded ROM size alone cannot
-show how much room a song has left.
+usage, song sizes and total usage per song bank.
 
 ## Testing And Acceptance Criteria
 

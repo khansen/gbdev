@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 
 if ARGV.length != 8
-  warn "usage: #{$PROGRAM_NAME} <slug> <prefix> <bank> " \
+  warn "usage: #{$PROGRAM_NAME} <slug> <prefix> <bank|auto> " \
        "<source-song.s> <source-main.s> <generated-song.inc> <output.s> " \
        "<source-assembler>"
   exit 64
@@ -62,6 +62,9 @@ end
 
 slug, prefix, bank, source_path, main_path, generated_inc_path, output_path,
   source_assembler = ARGV
+# Keep pattern pointer page crossings (and IncPatternPtr timing) unchanged.
+# GBS assigns one bank per track.
+placement = bank == "auto" ? "ROMX, ALIGN[8]" : "ROMX, BANK[#{bank}]"
 source = File.read(source_path)
 wave_ram = extract_wave_ram(main_path)
 
@@ -85,7 +88,7 @@ File.write(output_path, <<~ASM)
   EXPORT #{prefix}_wave_ram
   EXPORT #{prefix}_instrument_table
 
-  SECTION "Song #{slug}", ROMX, BANK[#{bank}]
+  SECTION "Song #{slug}", #{placement}
 
   #{prefix}_wave_ram:
   ; Generated from #{main_path} DefaultWavRam.
