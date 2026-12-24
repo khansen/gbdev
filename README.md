@@ -21,13 +21,13 @@ NumPy and run `scripts/ci/check-music.sh` from the repository root. Set
 
 ### Game Boy
 
-- Install rgbds: https://rgbds.gbdev.io/ (tested on version: 0.9.1)
+- Install [RGBDS](https://rgbds.gbdev.io/).
 - Install [xm2gb](https://github.com/khansen/xm2nes/tree/xm2gb) 5.0.1 or newer.
-- In a project folder (e.g., `music/super-mario-land/`), run `make`
+- In a project folder (e.g., `music/super-mario-land/`), run `make`.
 
-Some projects use the [WLA-DX assembler](https://github.com/vhelin/wla-dx)
-(tested with 10.8). Install Ruby to regenerate Game Boy songs or build
-GBS files and Mixcart.
+Some projects use the [WLA-DX assembler](https://github.com/vhelin/wla-dx).
+See the [CI build script](scripts/ci/build-music-tools.sh) for tested tool versions.
+Install Ruby to regenerate Game Boy songs or build GBS files and Mixcart.
 
 Use `make gbs` in a Game Boy music directory for a standalone sound file.
 See [GBS builds](lib/gb/README.md#gbs-builds) for metadata and batch builds.
