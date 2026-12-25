@@ -446,6 +446,14 @@ StartSong:
     dec b
     jr nz, @loop
 
+    ; Preserve the initial F-number until each melodic FM channel starts.
+    ld hl, tracks + 4 * _sizeof_Track + Track.PeriodLo
+    ld b, 6
+    @init_fm:
+    ld [hl], 25
+    add hl, de
+    djnz @init_fm
+
     ld a, $f0
     ld [masterVol], a
     ret
@@ -1819,14 +1827,18 @@ FMAttenuationTable: ; 16 bytes
 .db $0f,$09,$08,$07,$06,$05,$04,$04,$03,$03,$02,$02,$01,$01,$00,$00
 
 .align 256
-NoteToFMPeriod: ; 160 bytes
+NoteToFMPeriod: ; 162 bytes
 .dw 0,25,50,75,100,125,150,175,200,225,250,275,300,325,350,375
 .dw 400,425,450,475,500,525,550,575,600,625,650,675,700,725,750,775
 .dw 800,825,850,875,900,925,950,975,1000,1025,1050,1075,1100,1125,1150,1175
 .dw 1200,1225,1250,1275,1300,1325,1350,1375,1400,1425,1450,1475,1500,1525,1550,1575
 .dw 1600,1625,1650,1675,1700,1725,1750,1775,1800,1825,1850,1875,1900,1925,1950,1975
+.dw 2000
 
 PeriodToFMReg1x2xValues:
+; The lowest bass note adds one semitone (25 steps) below the old range.
+.dw $19a,$19b,$19c,$19d,$19e,$19f,$1a0,$1a1,$1a2,$1a3,$1a4,$1a5,$1a6,$1a7,$1a8,$1a9
+.dw $1aa,$1ab,$1ac,$1ad,$1ae,$1af,$1b0,$1b1,$1b2
 .dw $1b3,$1b4,$1b5,$1b6,$1b7,$1b8,$1b9,$1ba,$1bb,$1bc,$1bd,$1be,$1bf,$1c0,$1c1,$1c2
 .dw $1c3,$1c4,$1c5,$1c6,$1c7,$1c8,$1c9,$1ca,$1cb,$1cc,$1cd,$1cf,$1d0,$1d1,$1d2,$1d3
 .dw $1d4,$1d5,$1d6,$1d7,$1d8,$1d9,$1db,$1dc,$1dd,$1de,$1df,$1e0,$1e1,$1e2,$1e3,$1e4
