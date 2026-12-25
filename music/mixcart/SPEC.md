@@ -917,12 +917,8 @@ Expected build steps:
     ignored standalone build artifacts cannot be reused accidentally.
 12. Build that copy and compare the matching compilation song against the
     temporary standalone ROM with `tools/verify_playback.py --diff-only --diff`.
-    For `rgbasm` source projects, build with `make -B` so the standalone
-    reference regenerates `song.inc` from the source XM and instrument map. For
-    WLA-GB source projects, generate `song.inc` in the temp copy with current
-    `xm2gb`, normalize its `db`/`dw` directives to WLA `.db`/`.dw`, then build
-    without forcing the WLA Makefile to regenerate the file again. Never rewrite
-    tracked files in the real source project.
+    Run `make -B` to regenerate the standalone song in the temporary copy.
+    WLA-GB ROMs use `xm2gb --asm=wla-dx`.
 12. Use a longer comparison window than the default one-off `--diff` command,
     and allow per-song manifest `DIFF_ARGS` only for documented tolerance
     calibration. The driver must still check that the standalone build did not

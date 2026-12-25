@@ -166,9 +166,9 @@ class PlaylistTest(unittest.TestCase):
         self.make(song)
         original = self.rom.read_bytes()
         old = self.project / "old-xm2gb"
-        old.write_text("#!/bin/sh\necho xm2gb 5.0.0\n")
+        old.write_text("#!/bin/sh\necho xm2gb 5.0.2\n")
         old.chmod(0o755)
-        self.assertIn("5.0.1", self.make(song, "XM2GB=./old-xm2gb", fail=True))
+        self.assertIn("7.0.0", self.make(song, "XM2GB=./old-xm2gb", fail=True))
         self.assertEqual(self.rom.read_bytes(), original)
         report = self.make("-B", song, "XM2GB=xm2gb --channels=0,1,3", "all", "duration-report")
         self.assertIn("7488/7488/-/7488", report)

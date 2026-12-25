@@ -19,11 +19,8 @@ $(PROGRAM).o: main.s song.s song.inc hardware.inc ball.bin flag.bin font.bin bus
 	$(CC) $(ROM_DELAY_FLAG) $(CFLAGS) $@ main.s
 	$(ROM_DELAY_STAMP)
 
-RUBY ?= ruby
-XM2GB ?= xm2gb
-WLA_SONG := $(SHARED_GB_LIB)/tools/generate_wla_song.rb
-song.inc: $(SONG_XM) instruments.txt $(wildcard $(WLA_SONG))
-	$(RUBY) $(WLA_SONG) "$(XM2GB)" $< instruments.txt $@
+SONG_ASM := --asm=wla-dx
+include $(SHARED_GB_LIB)/song.mk
 
 .PHONY: clean
 

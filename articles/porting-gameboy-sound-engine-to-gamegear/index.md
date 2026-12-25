@@ -420,7 +420,7 @@ adopted to target WLA DX. This just means outputting `.db` and `.dw` instead of
 `db` and `dw` for data definitions. I haven't yet merged this feature into the
 xm2gb main branch because it needs to be controlled by a switch. Currently the
 code lives on
-[this branch](https://github.com/khansen/xm2nes/tree/xm2gb-wla-dx).
+[this branch](https://github.com/khansen/xm2nes/tree/664c9a4b9e567846438a5d83b58feb0497820544).
 
 #### Period table
 

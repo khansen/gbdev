@@ -128,7 +128,7 @@ changes:
                                  f"{source.name}: regenerate song.inc with make -B song.inc")
                 if source.name in ("ice-cap-zone", "risa-furanku-420"):
                     old = project / "old-xm2gb"
-                    old.write_text("#!/bin/sh\necho xm2gb 5.0.0\n")
+                    old.write_text("#!/bin/sh\necho xm2gb 5.0.2\n")
                     old.chmod(0o755)
                     build(project, "-B", "song.inc", "XM2GB=./old-xm2gb", status=2)
                     self.assertEqual((source / "song.inc").read_bytes(), (project / "song.inc").read_bytes())

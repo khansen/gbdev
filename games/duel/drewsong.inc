@@ -1,4 +1,4 @@
-; Generated from drew.xm by xm2gb 5.0.2
+; Generated from drew.xm by xm2gb 7.0.0
 drew_chn0_ptn0:
 db $60,$01,$D0,$F3,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 drew_chn1_ptn0:

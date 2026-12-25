@@ -19,10 +19,12 @@ NumPy and run `scripts/ci/check-music.sh` from the repository root. Set
 
 ## How to build the projects
 
+For music, install the [XM converters](https://github.com/khansen/xm2nes/releases/tag/v7.0.0)
+from one source archive. Run `make` and `make install` in the extracted directory.
+
 ### Game Boy
 
 - Install [RGBDS](https://rgbds.gbdev.io/).
-- Install [xm2gb](https://github.com/khansen/xm2nes/tree/xm2gb) 5.0.1 or newer.
 - In a project folder (e.g., `music/super-mario-land/`), run `make`.
 
 Some projects use the [WLA-DX assembler](https://github.com/vhelin/wla-dx).
@@ -38,16 +40,13 @@ Build [Mixcart](music/mixcart/) with `make -C music/mixcart`. The output is
 
 ### Game Gear and Master System
 
-Use WLA-DX with `wla-z80` and `wlalink`. To regenerate songs, build
-`xm2gb` from the [converter repository](https://github.com/khansen/xm2nes)
-and install it under its branch name, `xm2gb-wla-dx` for Game Gear or
-`xm2gb-wla-dx-nextgen` for Master System. You can also specify the
-executable with `make XM2GB=/path/to/converter`.
+Use WLA-DX with `wla-z80` and `wlalink`. Run `make` in a project folder.
+The build uses `xm2gg` for Game Gear and `xm2sms` for Master System.
+To select a specific executable, use `make XM_CONVERTER=/path/to/converter`.
 
 ### Game Boy Advance
 
 - Install `arm-none-eabi-gcc`. On Mac, you can get it via Homebrew: `brew install --cask gcc-arm-embedded`
-- Clone the repository https://github.com/khansen/xm2nes/, check out the `xm2gba` branch, build and install the `xm2gba` tool
 - In a project folder (e.g., `music/bob-omb-battlefield-gba-v2/`), run `make`
 - Use a script like [header.py](https://github.com/Ankeraout/minimal-gba-project/blob/master/header.py) to fix the
   checksum of the ROM file.

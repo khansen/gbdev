@@ -9,6 +9,12 @@ mixcart() {
     make -s -C music/mixcart VENV="$python_root" "$@"
 }
 
+echo "Checking game song regeneration"
+for song in games/{duel,d-pad-hero}/?*song.inc; do
+    make -sB -C "$(dirname "$song")" "$(basename "$song")"
+done
+git diff --exit-code -- 'games/*/*song.inc'
+
 echo "Checking the GBS playback library"
 # The standalone tests allow local builds without libgme. CI requires playback.
 PYTHONPATH=lib/gb/tools python3 -c 'from gbs_audio import load_gme; load_gme()'
