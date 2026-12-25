@@ -1,4 +1,4 @@
-"""Check standalone startup waits in disposable RGBDS and WLA-DX builds."""
+"""Check standalone startup and playback in disposable RGBDS and WLA-DX builds."""
 
 import os
 import re
@@ -81,6 +81,34 @@ held_cut:
         self.assertEqual(actual, [(8, tick, 0xf0 if tick < 5 else 0)
                                   for tick in range(1, 6)] * 2)
 
+    def check_speed_changes(self, project, rom):
+        # Send speed changes from the later of two active channels. The
+        # other two have no order list and must never enter the decoder.
+        dot = "." if "wla-gb" in (project / "Makefile").read_text() else ""
+        for header, active in (("0,5,$ff,3,5,$ff", (0, 2)), ("$ff,0,5,$ff,3,5", (1, 3))):
+            (project / "song.inc").write_text(f"""song_song:
+{dot}db {header}
+{dot}dw song_instrument_table, test_patterns
+{dot}db 0,$fe,0, 1,$fe,3
+test_patterns:
+{dot}dw steady, changes
+steady:
+{dot}db 4,0
+changes:
+{dot}db 4,$0e, $cf,$f3, $f2,17,$f3, $c5,$f3
+""")
+            build(project, "clean")
+            build(project, "ROM_START_DELAY=0")
+            trace = opening(rom, 0)
+            # opening() samples before UpdateSound, stripping four pointer bytes.
+            speeds = [5] * 5 + [16] * 16 + [17] * 17 + [6] * 6
+            for tick, speed in enumerate(speeds, 1):
+                expected = bytes(speed if ch in active else 0xff for ch in range(4))
+                self.assertEqual(trace[tick][::22], expected, (active, tick))
+                for ch in set(range(4)) - set(active):
+                    track = slice(ch * 22, (ch + 1) * 22)
+                    self.assertEqual(trace[tick][track], trace[0][track], (active, tick, ch))
+
     def test_standalone(self):
         projects = [p.parent for p in sorted((ROOT / "music").glob("*/Makefile"))
                     if "rom-start.mk" in p.read_text()]
@@ -132,6 +160,8 @@ held_cut:
                     self.assertFalse(list(project.glob(".*.delay")))
                 if source.name in ("live-and-learn-wla-dx", "risa-furanku-420"):
                     self.check_wla_cuts(project, rom)
+                if source.name in ("ice-cap-zone", "live-and-learn-wla-dx", "risa-furanku-420"):
+                    self.check_speed_changes(project, rom)
 
 
 if __name__ == "__main__":
