@@ -1,4 +1,4 @@
-; Generated from youdie.xm by xm2gb 5.0.0
+; Generated from youdie.xm by xm2gb 5.0.2
 youdie_chn0_ptn0:
 db $40,$FF,$B0,$2A,$26,$22,$1E,$29,$25,$21,$1D,$FF,$28,$24,$20,$1C
 db $27,$23,$1F,$1B,$4F,$26,$22,$1E,$1A,$E6,$02,$F3,$00,$00,$80,$E0

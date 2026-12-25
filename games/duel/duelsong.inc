@@ -1,4 +1,4 @@
-; Generated from duel.xm by xm2gb 5.0.0
+; Generated from duel.xm by xm2gb 5.0.2
 duel_chn0_ptn0:
 db $40,$55,$BA,$2D,$2C,$26,$29,$55,$2D,$2C,$26,$29,$55,$2D,$2C,$26
 db $29,$55,$2D,$2C,$26,$29,$55,$2D,$2C,$26,$29,$55,$2D,$2C,$26,$29

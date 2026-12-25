@@ -1,4 +1,4 @@
-; Generated from whiskey.xm by xm2gb 5.0.0
+; Generated from whiskey.xm by xm2gb 5.0.2
 whiskey_chn0_ptn0:
 db $40,$01,$B1,$27,$1D,$E4,$62,$F3,$D8,$F3,$D4,$F3,$E0,$27,$9C,$D8
 db $F3,$D4,$F3,$27,$D4,$F3,$19,$29,$D4,$F3,$27,$9D,$E4,$62,$F3,$D8

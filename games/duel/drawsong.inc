@@ -1,4 +1,4 @@
-; Generated from draw.xm by xm2gb 5.0.0
+; Generated from draw.xm by xm2gb 5.0.2
 draw_chn0_ptn0:
 db $60,$55,$B2,$E6,$05,$23,$29,$2F,$E6,$03,$35,$00,$00,$00,$01,$E0
 db $F3,$00,$00,$00,$00,$00,$00,$00
