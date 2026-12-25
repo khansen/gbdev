@@ -1,4 +1,4 @@
-; Generated from youwin.xm by xm2gb 5.0.0
+; Generated from youwin.xm by xm2gb 5.0.2
 youwin_chn0_ptn0:
 db $40,$5F,$B0,$1F,$E3,$30,$24,$1F,$24,$1F,$E0,$F3,$31,$E6,$02,$F3
 db $E6,$04,$28,$E6,$02,$28,$4B,$E6,$04,$29,$E6,$03,$29,$E0,$28,$E4

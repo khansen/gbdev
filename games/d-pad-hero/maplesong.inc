@@ -1,4 +1,4 @@
-; Generated from maple.xm by xm2gb 5.0.0
+; Generated from maple.xm by xm2gb 5.0.2
 maple_chn0_ptn0:
 db $08,$00
 maple_chn0_ptn1:

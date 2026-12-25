@@ -1,4 +1,4 @@
-; Generated from song.xm by xm2gb 5.0.1
+; Generated from song.xm by xm2gb 5.0.2
 song_chn0_ptn0:
 db $40,$7D,$B0,$E5,$7B,$18,$D6,$F3,$DA,$F3,$D6,$F3,$D4,$F3,$E5,$59
 db $18,$DF,$D6,$F3,$DA,$F3,$D6,$F3,$D4,$F3,$E5,$7B,$18,$D6,$F3,$DA

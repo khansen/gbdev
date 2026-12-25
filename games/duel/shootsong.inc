@@ -1,4 +1,4 @@
-; Generated from shoot.xm by xm2gb 5.0.0
+; Generated from shoot.xm by xm2gb 5.0.2
 shoot_chn0_ptn0:
 db $40,$01,$D0,$F3,$00,$00,$00,$00,$00,$00,$00
 shoot_chn1_ptn0:
