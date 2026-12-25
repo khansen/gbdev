@@ -1958,17 +1958,23 @@ SetSpeed:
     push hl
     bit 2, b ; SFX track (4-7)?
     jr nz, .is_sfx_track
-    ; music track (0-3) - propagate speed to all tracks
+    ; $ff marks a disabled channel with no order list.
+    push bc
+    ld c, a
+    ld b, NUM_MUSIC_TRACKS
     ld hl, wTracks + Track_Speed
     ld de, Track_SIZEOF
-    ld [hl], a ; Track_Speed
+    .loop:
+    ld a, [hl]
+    cp a, $ff
+    jr z, .next
+    ld [hl], c
+    .next:
     add hl, de
-    ld [hl], a ; Track_Speed
-    add hl, de
-    ld [hl], a ; Track_Speed
-    add hl, de
-    .set_one_track_speed:
-    ld [hl], a ; Track_Speed
+    dec b
+    jr nz, .loop
+    pop bc
+    .done:
     pop hl ; Track_Pattern_Ptr (lo)
     pop de ; pattern data ptr
     ret
@@ -1984,7 +1990,8 @@ SetSpeed:
     add hl, de
     add hl, de
     .skip_add_2:
-    jr .set_one_track_speed
+    ld [hl], a ; Track_Speed
+    jr .done
 
 ; A = effect kind, HL = Track_Effect_Param
 EffectTick:

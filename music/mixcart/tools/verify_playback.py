@@ -543,13 +543,25 @@ def music_speeds(pyboy, wtracks: int) -> list[int]:
 
 def wait_for_song_ready(
     pyboy,
-    hplayback: int,
-    hactive_bank: int,
-    hshadow_audterm: int,
-    wtracks: int,
+    addrs: dict[str, int],
+    song_index: int,
     expected_bank: int,
     max_frames: int,
 ) -> tuple[int, list[int]]:
+    hplayback = addrs["hPlaybackActive"]
+    hactive_bank = addrs["hActiveSongBank"]
+    hshadow_audterm = addrs["hShadowAUDTERM"]
+    wtracks = addrs["wTracks"]
+    # Each song header stores an order position and speed per channel,
+    # or just $ff for a channel that has no order list.
+    entry = addrs["SongCatalog"] + song_index * SONG_CATALOG_ENTRY_SIZE
+    ptr = read_word(pyboy, entry + 3)
+    active = []
+    for _ in range(4):
+        enabled = pyboy.memory[expected_bank, ptr] != 0xFF
+        active.append(enabled)
+        ptr += 2 if enabled else 1
+    require(any(active), f"song {song_index} has no active channels")
     for frame in range(max_frames + 1):
         speeds = music_speeds(pyboy, wtracks)
         if (
@@ -558,7 +570,7 @@ def wait_for_song_ready(
             and read_mem(pyboy, hshadow_audterm) == 0xFF
             and read_mem(pyboy, NR51) == 0xFF
             and read_mem(pyboy, NR52) & 0x80
-            and all(speed != 0xFF for speed in speeds)
+            and [speed != 0xFF for speed in speeds] == active
         ):
             return frame, speeds
         tick_one(pyboy)
@@ -570,7 +582,7 @@ def wait_for_song_ready(
         f"shadow_nr51=${read_mem(pyboy, hshadow_audterm):02x} "
         f"nr51=${read_mem(pyboy, NR51):02x} "
         f"nr52=${read_mem(pyboy, NR52):02x} "
-        f"speeds={music_speeds(pyboy, wtracks)}; "
+        f"speeds={music_speeds(pyboy, wtracks)} expected_channels={active}; "
         f"increase --boot-frames if startup was intentionally delayed"
     )
 
@@ -1141,15 +1153,7 @@ def wait_for_play_song(
             f"song={read_mem(pyboy, addrs['hCurrentSong'])}"
         )
 
-    ready_frame, speeds = wait_for_song_ready(
-        pyboy,
-        addrs["hPlaybackActive"],
-        addrs["hActiveSongBank"],
-        addrs["hShadowAUDTERM"],
-        addrs["wTracks"],
-        expected_bank,
-        args.boot_frames,
-    )
+    ready_frame, speeds = wait_for_song_ready(pyboy, addrs, song_index, expected_bank, args.boot_frames)
     warm_frames = 0 if args.require_auto_advance else args.boot_frames
     if ready_frame < warm_frames:
         tick_frames(pyboy, warm_frames - ready_frame)
@@ -1308,15 +1312,7 @@ def restart_from_pause(
 ) -> None:
     select_pause_option(pyboy, addrs, PAUSE_OPTION_RESTART, f"{label} restart")
     tap_button(pyboy, "a")
-    ready_frame, speeds = wait_for_song_ready(
-        pyboy,
-        addrs["hPlaybackActive"],
-        addrs["hActiveSongBank"],
-        addrs["hShadowAUDTERM"],
-        addrs["wTracks"],
-        expected_bank,
-        args.boot_frames,
-    )
+    ready_frame, speeds = wait_for_song_ready(pyboy, addrs, song_index, expected_bank, args.boot_frames)
     require(read_mem(pyboy, addrs["hMainState"]) == MAIN_STATE_PLAY, f"{label} restart did not return to play mode")
     require(read_mem(pyboy, addrs["hCurrentSong"]) == song_index, f"{label} restart changed selected song")
     ok(f"{label} restart", f"ready_frame={ready_frame} bank={expected_bank} speeds={speeds}")

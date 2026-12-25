@@ -1627,15 +1627,22 @@ SetInstrument:
 SetSpeed:
     push de
     push hl
+    ; $ff marks a disabled channel with no order list.
+    push bc
+    ld c, a
+    ld b, NUM_TRACKS
     ld hl, wTracks + Track.Speed
     ld de, _sizeof_Track
-    ld [hl], a ; Speed
+    @loop:
+    ld a, [hl]
+    cp a, $ff
+    jr z, @next
+    ld [hl], c
+    @next:
     add hl, de
-    ld [hl], a ; Speed
-    add hl, de
-    ld [hl], a ; Speed
-    add hl, de
-    ld [hl], a ; Speed
+    dec b
+    jr nz, @loop
+    pop bc
     pop hl ; Pattern_Ptr (lo)
     pop de ; pattern data ptr
     ret

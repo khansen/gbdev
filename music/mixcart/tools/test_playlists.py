@@ -170,9 +170,10 @@ class PlaylistTest(unittest.TestCase):
         old.chmod(0o755)
         self.assertIn("5.0.1", self.make(song, "XM2GB=./old-xm2gb", fail=True))
         self.assertEqual(self.rom.read_bytes(), original)
-        message = self.make("-B", song, "XM2GB=xm2gb --channels=0,1,3", fail=True)
-        self.assertIn("would enable an unused channel", message)
-        self.assertEqual(self.rom.read_bytes(), original)
+        report = self.make("-B", song, "XM2GB=xm2gb --channels=0,1,3", "all", "duration-report")
+        self.assertIn("7488/7488/-/7488", report)
+        self.assertEqual(self.catalog(), [("ice_cap_zone", 7488)])
+        self.assertNotEqual(self.rom.read_bytes(), original)
 
     def test_partial_checkout(self):
         self.copy_sources("music/ice-cap-zone", "music/risa-furanku-420")
