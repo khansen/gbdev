@@ -16,6 +16,7 @@ PYTHONPATH=lib/gb/tools python3 -c 'from gbs_audio import load_gme; load_gme()'
 echo "Checking song regeneration, standalone ROMs, startup timing and sound effects"
 python3 lib/gb/tools/verify_cut.py
 python3 lib/gb/tools/verify_noise.py
+python3 lib/gb/tools/verify_speed.py
 python3 lib/gb/tools/test_rom_delay.py -v
 
 echo "Checking single-track, multi-track and custom GBS playback"
@@ -32,4 +33,6 @@ mixcart BUILD_DIR=build/ci-custom SONGS="risa-furanku-420 ice-cap-zone ribbon" \
     TRIM_QUIET_TAILS=0 AUTO_GAP_FRAMES=255 verify verify-durations
 mixcart BUILD_DIR=build/ci-trimmed SONGS="ice-cap-zone ribbon" \
     AUTO_GAP_FRAMES=30 verify-durations
+mixcart BUILD_DIR=build/ci-sparse SONGS=ice-cap-zone \
+    XM2GB="xm2gb --channels=0,1,3" verify verify-durations
 git diff --exit-code HEAD -- music lib/gb
