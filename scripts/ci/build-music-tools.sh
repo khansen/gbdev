@@ -13,11 +13,11 @@ unpack() {
     tar -xzf "$dir.tar.gz" -C "$dir" --strip-components=1
 }
 
-# RGBDS 1.0.4, xm2gb 5.0.1, WLA-DX 10.8 and Game Music Emu 0.6.6.
+# RGBDS 1.0.4, xm2gb 5.0.2, WLA-DX 10.8 and Game Music Emu 0.6.6.
 unpack gbdev/rgbds f7b8207322aa9e3714ef0d98d01989f320103026 \
     38a523251233e099aacb950d00fb618de608471cf92c7cc93e90d3deed313bfa
-unpack khansen/xm2nes 9dbb05a13f014d6b7e5610d441c2e5c28976c425 \
-    373ebf25093c227a4e30f0f204de6a33d23136cf30cb1c67a7b73b9b6c635733
+unpack khansen/xm2nes e0711b294f80b86e65714025bb8fcd4d3be0b9a6 \
+    5bdcc40db664770a0636a056518f304720f1c6e9e1073664899241936bc5974e
 unpack vhelin/wla-dx 887e74809d26d4f58130e62ae525f1c29790b490 \
     1785801fafcd8f22d74e5f4e5a9ab4a60d29cc588bb9859e139b07b2815a1f73
 unpack libgme/game-music-emu e5088858f504c200a65b798fa9553dabff089458 \
