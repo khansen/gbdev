@@ -434,6 +434,9 @@ source:0x02 target:4 transpose:-27
 source:0x03 target:5 transpose:-27
 source:0x26 target:6 transpose:-39
 source:0x25 target:7 transpose:-48
+# PSG copies of FM instruments $21 and $22 use the PSG tuning.
+source:0x27 target:4 transpose:-34
+source:0x28 target:3 transpose:-34
 # Noise channel
 source:0x31 target:0 transpose:-40
 source:0x32 target:1 transpose:-40
@@ -441,15 +444,15 @@ source:0x33 target:2 transpose:-40
 source:0x34 target:3 transpose:-20
 source:0x35 target:4 transpose:-40
 # Melodic FM channels
-source:0x13 target:0 transpose:-22
-source:0x14 target:1 transpose:-22
-source:0x15 target:2 transpose:-22
-source:0x22 target:3 transpose:-34
-source:0x21 target:4 transpose:-34
-source:0x24 target:5 transpose:-34
-source:0x16 target:6 transpose:-22
-source:0x17 target:7 transpose:-22
-source:0x18 target:8 transpose:-22
+source:0x13 target:0 transpose:-21
+source:0x14 target:1 transpose:-21
+source:0x15 target:2 transpose:-21
+source:0x22 target:3 transpose:-33
+source:0x21 target:4 transpose:-33
+source:0x24 target:5 transpose:-33
+source:0x16 target:6 transpose:-21
+source:0x17 target:7 transpose:-21
+source:0x18 target:8 transpose:-21
 # Rhythm FM channels
 source:0x39 target:0
 source:0x3A target:1
@@ -544,7 +547,7 @@ course-grained results when you want to cover a rich range of musical notes
 to Game Gear, I had to adjust some notes (pitch them up or down by one octave)
 because the PSG simply couldn't cover the same range. The double cost of the
 lookup table (four kilobytes instead of two) is therefore justified. For an
-array of 80 notes (more than six and a half octaves), with 11 bits we get 25
+array of 81 notes (more than six and a half octaves), with 11 bits we get 25
 steps ("intermediate period values") from one note to the next, which is
 sufficient to produce smooth slide, portamento, and vibrato effects.
 
