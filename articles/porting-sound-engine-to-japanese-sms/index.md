@@ -474,7 +474,7 @@ delimit groups of instruments that are mapped to a particular instrument table.
 
 A new (prerelease) version of `xm2gb` that produces output in the new format
 currently lives on
-[this branch of the xm2gb repository](https://github.com/khansen/xm2nes/tree/xm2gb-wla-dx-nextgen).
+[this branch of the xm2gb repository](https://github.com/khansen/xm2nes/tree/ebe3540f35eb86ea1d68412ef4a8bd95938b0b23).
 
 ## Step 0: Porting the sound engine to idiomatic Z80 (utilizing index registers)
 

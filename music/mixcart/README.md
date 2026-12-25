@@ -6,7 +6,7 @@ in [music/](../).
 ## Requirements
 
 - RGBDS: `rgbasm`, `rgblink`, and `rgbfix`
-- `xm2gb`
+- [xm2gb 7](https://github.com/khansen/xm2nes/releases/tag/v7.0.0)
 - Ruby
 - Python 3 for `make verify`; verifier dependencies are installed into
   `build/venv`

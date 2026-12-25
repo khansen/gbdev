@@ -140,10 +140,10 @@ this time, so that it can be assembled independently of the rest of the program
 ## Step 2: xm2gba
 
 Like [xm2nes](https://github.com/khansen/xm2nes/tree/master) before it, the
-[xm2gb](https://github.com/khansen/xm2nes/tree/xm2gb) command line utility converts
+[xm2gb](https://github.com/khansen/xm2nes/tree/xm2gb-v5.0.2) command line utility converts
 an XM (eXtended Module) ("song") file into the Game Boy sound engine's own format,
 represented as a Game Boy assembly file. I adapted `xm2gb` to produce an ARM
-assembly file instead: Say hello to [xm2gba](https://github.com/khansen/xm2nes/tree/xm2gba)!
+assembly file instead: Say hello to [xm2gba](https://github.com/khansen/xm2nes/tree/eee458948c098e23c812eb18529f4b4d8478396b)!
 
 > At some point, I should unify the NES, GB and GBA converters into one application, with
 a parameter that specifies the desired output format. There are a few space optimizations

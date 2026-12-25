@@ -36,7 +36,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/gb-python"
           "$RUNNER_TEMP/gb-python/bin/python" -m pip install --only-binary=:all: pyboy==2.9.1 numpy==2.5.5
           echo "$RUNNER_TEMP/gb-python/bin" >> "$GITHUB_PATH"
-      - name: Build RGBDS, xm2gb, WLA-DX and Game Music Emu
+      - name: Build RGBDS, XM converters, WLA-DX and Game Music Emu
         run: scripts/ci/build-music-tools.sh
       - name: Verify sound engine and cue conversion
         run: |
@@ -54,8 +54,12 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           for dir in music/*-gg music/*-sms; do
-            for converter in false xm2gb; do
-              if make -B -C "$dir" XM2GB="$converter" song.inc; then
+            case "$dir" in
+              *-gg) other=xm2sms ;;
+              *-sms) other=xm2gg ;;
+            esac
+            for converter in false xm2gb "$other"; do
+              if make -B -C "$dir" XM_CONVERTER="$converter" song.inc; then
                 echo "Unexpected success with $converter in $dir"
                 exit 1
               fi

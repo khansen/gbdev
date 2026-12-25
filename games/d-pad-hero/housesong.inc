@@ -1,4 +1,4 @@
-; Generated from house.xm by xm2gb 5.0.2
+; Generated from house.xm by xm2gb 7.0.0
 house_chn0_ptn0:
 db $40,$AD,$B9,$21,$28,$24,$28,$21,$5A,$28,$24,$21,$28,$AD,$1F,$28
 db $24,$28,$1F,$5A,$28,$24,$1F,$28,$AD,$21,$2A,$26,$2A,$21,$5A,$2A

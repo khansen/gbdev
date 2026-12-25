@@ -118,10 +118,10 @@ class GBSTests(unittest.TestCase):
         self.assertEqual(path.read_bytes(), default)
         mtime = path.stat().st_mtime_ns
         old = directory / "old-xm2gb"
-        old.write_text("#!/bin/sh\necho xm2gb 5.0.0\n")
+        old.write_text("#!/bin/sh\necho xm2gb 5.0.2\n")
         old.chmod(0o755)
         error = make(directory, "gbs", "XM2GB=./old-xm2gb", fail=True)
-        self.assertIn(b"5.0.1", error)
+        self.assertIn(b"7.0.0", error)
         self.assertEqual(path.read_bytes(), default)
         (directory / "converter").symlink_to(shutil.which("xm2gb"))
         make(directory, "-B", "gbs", "XM2GB=./converter")

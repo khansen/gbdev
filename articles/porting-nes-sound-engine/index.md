@@ -91,7 +91,7 @@ The Game Boy supports panning each channel (hard left, center, hard right).
 
 The sound engine consumes song data that can most easily be created by
 converting XM (eXtended Module) files using the tool
-[xm2nes](https://github.com/khansen/xm2nes/tree/xm2gb). The
+[xm2nes](https://github.com/khansen/xm2nes/tree/xm2gb-v5.0.2). The
 [XM format](https://github.com/milkytracker/MilkyTracker/blob/master/resources/reference/xm-form.txt)
 was first introduced by the program [FastTracker 2](https://en.wikipedia.org/wiki/FastTracker_2).
 For the Game Boy version, I modified `xm2nes` slightly to create `xm2gb`. The
@@ -124,7 +124,7 @@ definitions in the sound engine's own format (described later).
 
 ### xm2gb
 
-The [xm2gb](https://github.com/khansen/xm2nes/tree/xm2gb) command line utility
+The [xm2gb](https://github.com/khansen/xm2nes/tree/xm2gb-v5.0.2) command line utility
 parses an XM file, analyzes it and generates its own internal ("optimized")
 representation, and outputs an assembly source file. (Example:
 https://github.com/khansen/gbdev/blob/master/music/super-mario-land/song.inc)

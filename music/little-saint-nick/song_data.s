@@ -1,4 +1,4 @@
-@ Generated from song.xm by xm2gba 5.0.1
+@ Generated from song.xm by xm2gba 7.0.0
 .section .rodata
 .global song_song
 .extern song_instrument_table
