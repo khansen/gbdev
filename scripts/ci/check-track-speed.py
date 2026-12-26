@@ -17,6 +17,15 @@ def game_gear(rom, header, orders):
     cpu = Z80Machine()
     cpu.memory[:0x8000] = rom.read_bytes()
     cpu.set_breakpoint(0xe000)
+    visited = []
+    # B holds the track index and must survive SetSpeed.
+    cpu.mark_addr(symbols["UpdateSound@loop"], cpu.READ_MARK)
+
+    def read(address):
+        visited.append(cpu.b)
+        return cpu.memory[address]
+
+    cpu.set_read_callback(read)
 
     def call(name):
         cpu.pc = symbols[name]
@@ -34,7 +43,10 @@ def game_gear(rom, header, orders):
     cpu.hl = 0x8000
     call("StartSong")
     while True:
+        visited.clear()
         call("UpdateSound")
+        if visited != [0, 1, 2, 3]:
+            raise AssertionError(f"{rom}: unexpected track order {visited}")
         yield [(cpu.memory[symbols[f"tracks.{i}.Speed"]],
                 cpu.memory[symbols[f"tracks.{i}.MasterVol"]]) for i in range(1, 5)]
 
