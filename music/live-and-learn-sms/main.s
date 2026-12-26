@@ -1313,7 +1313,6 @@ GoPatternCommand:
     jr .done_panning
 
     .set_global_vol:
-    pop hl ; Pattern_Ptr (lo)
     pop de ; pattern data ptr
     ld a, [de] ; new global vol (0..F)
     inc de

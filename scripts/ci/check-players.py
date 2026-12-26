@@ -1,4 +1,4 @@
-"""Exercise the linked Game Gear and GBA players."""
+"""Exercise the linked Game Gear, Master System and GBA players."""
 
 import re
 import struct
@@ -11,12 +11,47 @@ from unicorn.arm_const import UC_ARM_REG_LR, UC_ARM_REG_PC, UC_ARM_REG_R0, UC_AR
 from z80 import Z80Machine
 
 
-def game_gear(rom, header, orders):
+def z80_player(rom):
     symbols = {name: int(address, 16) for address, name in re.findall(
         r"^00:([\da-fA-F]+) (\S+)$", rom.with_suffix(".sym").read_text(), re.M)}
     cpu = Z80Machine()
     cpu.memory[:0x8000] = rom.read_bytes()
     cpu.set_breakpoint(0xe000)
+
+    def call(name):
+        cpu.pc = symbols[name]
+        cpu.sp = 0xdfee
+        cpu.memory[cpu.sp:cpu.sp + 2] = b"\x00\xe0"
+        cpu.run()
+        if cpu.pc != 0xe000 or cpu.sp != 0xdff0:
+            raise RuntimeError(f"{rom}: {name} stopped at {cpu.pc:#x} with SP={cpu.sp:#x}")
+
+    return cpu, symbols, call
+
+
+def check_global_volume(rom):
+    cpu, symbols, call = z80_player(rom)
+    # Enable just the first PSG track. Each F7 must continue into a note.
+    tables = struct.pack("<HHHH", 0x8100, 0x8200, symbols["song_chn0_instrument_table"], 0)
+    song = bytes([13, 1]) + tables + bytes(12 * 8)
+    cpu.memory[0x8000:0x8000 + len(song)] = song
+    cpu.memory[0x8100:0x8103] = bytes([0, 0xfe, 0])
+    cpu.memory[0x8200:0x8202] = struct.pack("<H", 0x8300)
+    pattern = bytes([2, 3, 0xb0, 0xf7, 8, 0x2c, 0xf7, 15, 0x28])
+    cpu.memory[0x8300:0x8300 + len(pattern)] = pattern
+    cpu.hl = 0x8000
+    call("StartSong")
+    for expected in [(0x80, 0x2c, 0x8306), (0xf0, 0x28, 0x8309), (0x80, 0x2c, 0x8306)]:
+        call("UpdateSound")
+        actual = (cpu.memory[symbols["masterVol"]],
+                  cpu.memory[symbols["tracks.1.PeriodIndex"]] & 0x7f,
+                  struct.unpack_from("<H", cpu.memory, symbols["tracks.1.Pattern_Ptr"])[0])
+        if actual != expected:
+            raise AssertionError(f"{rom} global volume, note, pointer: {actual} != {expected}")
+
+
+def game_gear(rom, header, orders):
+    cpu, symbols, call = z80_player(rom)
     visited = []
     expected = [(i, symbols[f"tracks.{i + 1}.Speed"]) for i in range(4)]
     # Check the index and the actual track pointer independently.
@@ -27,14 +62,6 @@ def game_gear(rom, header, orders):
         return cpu.memory[address]
 
     cpu.set_read_callback(read)
-
-    def call(name):
-        cpu.pc = symbols[name]
-        cpu.sp = 0xdfee
-        cpu.memory[cpu.sp:cpu.sp + 2] = b"\x00\xe0"
-        cpu.run()
-        if cpu.pc != 0xe000:
-            raise RuntimeError(f"{name} stopped at {cpu.pc:#x}")
 
     song = header + struct.pack("<HH", 0, 0x8100) + orders
     cpu.memory[0x8000:0x8000 + len(song)] = song
@@ -145,10 +172,7 @@ def check_vibrato(rom):
 CHANGES = bytes([3, 7, 0xc2, 0xdb, 0xf3, 0xf2, 17, 0xde, 0xf3, 0xc0, 0xda, 0xf3])
 
 
-def check(rom):
-    if rom.suffix == ".gba":
-        check_rows(rom)
-        check_vibrato(rom)
+def check_speed(rom):
     player = game_gear if rom.suffix == ".gg" else gba
     for mask in range(1, 16):
         # The first enabled channel sets the tempo. The others play silent rows.
@@ -164,6 +188,16 @@ def check(rom):
                 if state != expected:
                     raise AssertionError(f"{rom} mask {mask:04b} tick {tick} track {i}: "
                                          f"{state} != {expected}")
+
+
+def check(rom):
+    if rom.suffix == ".sms":
+        check_global_volume(rom)
+    else:
+        check_speed(rom)
+        if rom.suffix == ".gba":
+            check_rows(rom)
+            check_vibrato(rom)
     print(f"PASS {rom}")
 
 

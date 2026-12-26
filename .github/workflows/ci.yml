@@ -71,8 +71,8 @@ jobs:
             make -B -C "$(dirname "$song")"
           done
           git diff --exit-code -- 'music/*/song.inc' 'music/*/song_data.s'
-      - name: Test the linked Game Gear and GBA players
+      - name: Test the linked Game Gear, Master System and GBA players
         if: runner.os == 'Linux'
         run: |
           python3 -m pip install --only-binary=:all: z80==1.2.0 unicorn==2.1.4
-          python3 scripts/ci/check-players.py music/*-gg/*.gg music/*/*.gba
+          python3 scripts/ci/check-players.py music/*-gg/*.gg music/*-sms/*.sms music/*/*.gba
