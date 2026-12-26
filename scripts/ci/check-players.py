@@ -67,7 +67,7 @@ def gba_ticks(rom, header, orders, first, second=bytes([3, 0])):
         cpu.reg_write(UC_ARM_REG_LR, 0x02001000)
         cpu.emu_start(symbols[name], end, count=10000)
         if cpu.reg_read(UC_ARM_REG_PC) != end:
-            raise RuntimeError(f"{name} did not finish")
+            raise RuntimeError(f"{rom}: {name} did not finish")
 
     tables = struct.pack("<II", symbols["song_instrument_table"], 0x02000100)
     cpu.mem_write(0x02000000, tables + header + orders)
@@ -124,6 +124,23 @@ def check_rows(rom):
                                      f"{actual} != {expected}")
 
 
+def check_vibrato(rom):
+    # Speed 7 visits all 64 sine phases in one row, including both extrema.
+    header = bytes([0, 64, 0xff, 0xff, 0xff])
+    for depth in range(16):
+        pattern = bytes([1, 1, 0xb0, 0xe4, 0x70 | depth, 0x2c])
+        ticks = gba_ticks(rom, header, bytes([0, 0xfe, 0]), pattern)
+        periods = []
+        for tick in range(64):
+            tracks, symbols = next(ticks)
+            if tracks[symbols["TRACK_EFFECT_POS_BYTE"]] != (7 * (tick + 1)) & 0xff:
+                raise AssertionError(f"{rom} vibrato depth {depth} tick {tick}: wrong phase")
+            periods.append(struct.unpack_from("<H", tracks, symbols["TRACK_PERIOD_HWORD"])[0])
+        delta = 255 * depth // 128
+        if (min(periods), max(periods)) != (periods[0] - delta, periods[0] + delta):
+            raise AssertionError(f"{rom} vibrato depth {depth}: wrong pitch range")
+
+
 # Each speed command has a volume command on the same row to test continuation.
 CHANGES = bytes([3, 7, 0xc2, 0xdb, 0xf3, 0xf2, 17, 0xde, 0xf3, 0xc0, 0xda, 0xf3])
 
@@ -131,6 +148,7 @@ CHANGES = bytes([3, 7, 0xc2, 0xdb, 0xf3, 0xf2, 17, 0xde, 0xf3, 0xc0, 0xda, 0xf3]
 def check(rom):
     if rom.suffix == ".gba":
         check_rows(rom)
+        check_vibrato(rom)
     player = game_gear if rom.suffix == ".gg" else gba
     for mask in range(1, 16):
         # The first enabled channel sets the tempo. The others play silent rows.
