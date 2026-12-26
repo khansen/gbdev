@@ -14,6 +14,7 @@ FLAGS = %w[
   SOUND_ENGINE_ENABLE_STOP
   SOUND_ENGINE_ENABLE_PATTERN_ROW_CALLBACK
   SOUND_ENGINE_ENABLE_PREROLL
+  SOUND_ENGINE_MUTE_ROUTING
 ].freeze
 
 def repo_root
@@ -58,11 +59,15 @@ begin
   write_support_file(support_s)
   run("rgbasm", "-o", support_o.to_s, support_s.to_s)
 
-  combo_count = 1 << FLAGS.length
-  combo_count.times do |mask|
+  verified = 0
+  (1 << FLAGS.length).times do |mask|
     enabled = FLAGS.each_with_index.map do |flag, index|
       (mask & (1 << index)) != 0 ? flag : nil
     end.compact
+    if enabled.include?("SOUND_ENGINE_MUTE_ROUTING")
+      next if enabled.include?("SOUND_ENGINE_ENABLE_SFX") || enabled.include?("SOUND_ENGINE_ENABLE_PAUSE")
+    end
+
     suffix = enabled.empty? ? "none" : enabled.join("-")
     object = build_root + "sound-engine-#{mask.to_s(16).rjust(2, "0")}-#{suffix}.o"
     rom = build_root + "sound-engine-#{mask.to_s(16).rjust(2, "0")}-#{suffix}.gb"
@@ -81,9 +86,10 @@ begin
     ]
     run(*args)
     run("rgblink", "-o", rom.to_s, object.to_s, support_o.to_s)
+    verified += 1
   end
 
-  puts "verified #{combo_count} sound-engine flag combination(s)"
+  puts "verified #{verified} sound-engine flag combination(s)"
 rescue StandardError => e
   warn e.message
   exit 1

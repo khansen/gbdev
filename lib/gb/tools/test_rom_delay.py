@@ -61,6 +61,65 @@ def opening(rom, delay):
 
 
 class RomDelayTest(unittest.TestCase):
+    def check_player_mutes(self, rom):
+        gb = PyBoy(str(rom), window="null", cgb=False, sound_emulated=True, log_level="ERROR")
+        try:
+            gb.set_emulation_speed(0)
+            gb.tick(420, False, True)
+            nr51 = 0xff25
+            self.assertEqual(gb.memory[nr51], 0xff)
+            self.assertTrue(gb.sound.ndarray.any(axis=0).all(), "missing stereo audio")
+            for button, expected in (("up", 0xee), ("down", 0xcc), ("left", 0x88), ("right", 0)):
+                gb.button(button, delay=3)
+                gb.tick(10, False, True)
+                self.assertEqual(gb.memory[nr51], expected, button)
+            for _ in range(60):
+                gb.tick(1, False, True)
+                self.assertFalse(gb.sound.ndarray.any(), "muted audio leaked")
+            for button in ("up", "down", "left", "right"):
+                gb.button(button, delay=3)
+                gb.tick(10, False, True)
+            self.assertEqual(gb.memory[nr51], 0xff)
+            self.assertTrue(gb.sound.ndarray.any(axis=0).all(), "audio stayed muted")
+        finally:
+            gb.stop(save=False)
+
+    def check_muted_panning(self, project, rom):
+        # Pan pulse 1 left, right and center. A pan while muted must take
+        # effect only when we unmute, without rerouting the other voices.
+        (project / "song.inc").write_text("""maple_song:
+db 0,41,$ff,$ff,$ff
+dw maple_instrument_table, test_patterns
+db 0,$fe,0
+test_patterns:
+dw pans
+pans:
+db 3,$07, $f4,$f3, $f6,$f3, $f5,$f3
+""")
+        build(project, "clean")
+        build(project, "ROM_START_DELAY=0")
+        gb = PyBoy(str(rom), window="null", cgb=False, sound_emulated=True, log_level="ERROR")
+        try:
+            gb.set_emulation_speed(0)
+            nr51 = 0xff25
+            for _ in range(240):
+                gb.tick(1, False, False)
+                if gb.memory[nr51] == 0xfe:
+                    break
+            self.assertEqual(gb.memory[nr51], 0xfe)
+            gb.button("up", delay=3)
+            gb.tick(5, False, False)
+            for _ in range(40):
+                gb.tick(1, False, False)
+                self.assertEqual(gb.memory[nr51], 0xee)
+            gb.button("up", delay=3)
+            gb.tick(5, False, False)
+            self.assertEqual(gb.memory[nr51], 0xef)
+            gb.tick(40, False, False)
+            self.assertEqual(gb.memory[nr51], 0xff)
+        finally:
+            gb.stop(save=False)
+
     def check_wla_cuts(self, project, rom):
         # Exercise the two embedded players with a held cut after
         # vibrato, then another cut without a new note.
@@ -158,6 +217,10 @@ changes:
                     self.assertEqual(rom.read_bytes(), baseline)
                     build(project, "clean")
                     self.assertFalse(list(project.glob(".*.delay")))
+                if "player.mk" in (source / "Makefile").read_text():
+                    self.check_player_mutes(rom)
+                if source.name == "maple-leaf-rag":
+                    self.check_muted_panning(project, rom)
                 if source.name in ("live-and-learn-wla-dx", "risa-furanku-420"):
                     self.check_wla_cuts(project, rom)
                 if source.name in ("ice-cap-zone", "live-and-learn-wla-dx", "risa-furanku-420"):

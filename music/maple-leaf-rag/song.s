@@ -67,5 +67,3 @@ db $FF,$FF
 db $F0
 db $08,$10,$00
 db $FF,$FF
-
-include "maplesong.inc"

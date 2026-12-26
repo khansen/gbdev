@@ -4,6 +4,10 @@ INCLUDE "sound-engine.inc"
 def SOUND_STATUS_PAUSED equ 4
 def SOUND_STATUS_PENDING_AUDTERM equ 5
 
+if def(SOUND_ENGINE_MUTE_ROUTING)
+    assert !def(SOUND_ENGINE_ENABLE_PAUSE) && !def(SOUND_ENGINE_ENABLE_SFX)
+endc
+
 EXPORT StartSong
 EXPORT UpdateSound
 if def(SOUND_ENGINE_ENABLE_PAUSE)
@@ -51,8 +55,10 @@ hShadowNR12: db
 hShadowNR22: db
 hShadowNR32: db
 hShadowNR42: db
-if def(SOUND_ENGINE_ENABLE_PAUSE)
+if def(SOUND_ENGINE_ENABLE_PAUSE) || def(SOUND_ENGINE_MUTE_ROUTING)
 hShadowAUDTERM: db
+endc
+if def(SOUND_ENGINE_ENABLE_PAUSE)
 hPendingAUDTERM: db
 endc
 hSoundStatus: db
@@ -176,7 +182,7 @@ endc
     ld a, $f0
     ldh [hMasterVol], a
     ld a, $ff
-if def(SOUND_ENGINE_ENABLE_PAUSE)
+if def(SOUND_ENGINE_ENABLE_PAUSE) || def(SOUND_ENGINE_MUTE_ROUTING)
     ldh [hShadowAUDTERM], a
 endc
     ldh [rAUDTERM], a
@@ -214,6 +220,19 @@ SetMutedChannelsMask:
     and %11110000
     or b
     ldh [hSoundStatus], a
+if def(SOUND_ENGINE_MUTE_ROUTING)
+; Mask both stereo outputs without changing the song's panning.
+ApplyMusicRouting:
+    call GetMutedChannelsMask
+    ld b, a
+    swap a
+    or b
+    cpl
+    ld b, a
+    ldh a, [hShadowAUDTERM]
+    and b
+    ldh [rAUDTERM], a
+endc
     ret
 
 if def(SOUND_ENGINE_ENABLE_PAUSE)
@@ -831,6 +850,7 @@ endc
     dec b
     jr nz, .dec_volume_loop
     .write_nr13:
+if !def(SOUND_ENGINE_MUTE_ROUTING)
 if def(SOUND_ENGINE_ENABLE_SFX)
     ld a, l ; Track_PeriodIndex
     cp a, NUM_MUSIC_TRACKS*Track_SIZEOF
@@ -845,6 +865,7 @@ endc
     ld a, $7f
     jr .write_nr14
     .not_muted:
+endc
     ; NR13
     inc l ; Track_PeriodLo
     ld a, [hli] ; Track_PeriodLo
@@ -928,6 +949,7 @@ endc
     xor a, $40 ; 100% or 25% volume
     .write_nr32:
     ldh [rNR32], a
+if !def(SOUND_ENGINE_MUTE_ROUTING)
 if def(SOUND_ENGINE_ENABLE_SFX)
     ld a, l ; Track_MasterVol
     cp a, NUM_MUSIC_TRACKS*Track_SIZEOF
@@ -942,6 +964,7 @@ endc
     ld a, $7f
     jr .write_nr34
     .not_muted:
+endc
     ; NR33
     inc l ; Track_PeriodIndex
     inc l ; Track_PeriodLo
@@ -1067,6 +1090,7 @@ endc
     dec b
     jr nz, .dec_volume_loop
     .write_nr23:
+if !def(SOUND_ENGINE_MUTE_ROUTING)
 if def(SOUND_ENGINE_ENABLE_SFX)
     ld a, l ; Track_PeriodIndex
     cp a, NUM_MUSIC_TRACKS*Track_SIZEOF
@@ -1081,6 +1105,7 @@ endc
     ld a, $7f
     jr .write_nr24
     .not_muted:
+endc
     ; NR23
     inc l ; Track_PeriodLo
     ld a, [hli] ; Track_PeriodLo
@@ -1197,6 +1222,7 @@ endc
     dec b
     jr nz, .dec_volume_loop
     .write_nr43:
+if !def(SOUND_ENGINE_MUTE_ROUTING)
 if def(SOUND_ENGINE_ENABLE_SFX)
     ld a, l ; Track_PeriodIndex
     cp a, NUM_MUSIC_TRACKS*Track_SIZEOF
@@ -1211,6 +1237,7 @@ endc
     ld a, $7f
     jr .write_nr44
     .not_muted:
+endc
     ; NR43
     inc l ; Track_PeriodLo
     ld a, [hli] ; Track_PeriodLo
@@ -1313,7 +1340,7 @@ dw .set_global_vol ; 7
     ret
 
     .pan_left:
-if def(SOUND_ENGINE_ENABLE_PAUSE)
+if def(SOUND_ENGINE_ENABLE_PAUSE) || def(SOUND_ENGINE_MUTE_ROUTING)
     ld hl, hShadowAUDTERM
 else
     ld hl, rAUDTERM
@@ -1348,6 +1375,10 @@ if def(SOUND_ENGINE_ENABLE_PAUSE)
     ldh a, [hShadowAUDTERM]
     ldh [rAUDTERM], a
     .skip_audterm_write:
+elif def(SOUND_ENGINE_MUTE_ROUTING)
+    push bc
+    call ApplyMusicRouting
+    pop bc
 endc
     pop hl ; Track_Pattern_Ptr (lo)
     pop de ; pattern data ptr
@@ -1355,7 +1386,7 @@ endc
     ret
 
     .pan_center:
-if def(SOUND_ENGINE_ENABLE_PAUSE)
+if def(SOUND_ENGINE_ENABLE_PAUSE) || def(SOUND_ENGINE_MUTE_ROUTING)
     ld hl, hShadowAUDTERM
 else
     ld hl, rAUDTERM
@@ -1385,7 +1416,7 @@ endc
     jr .done_panning
 
     .pan_right:
-if def(SOUND_ENGINE_ENABLE_PAUSE)
+if def(SOUND_ENGINE_ENABLE_PAUSE) || def(SOUND_ENGINE_MUTE_ROUTING)
     ld hl, hShadowAUDTERM
 else
     ld hl, rAUDTERM

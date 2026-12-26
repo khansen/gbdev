@@ -69,6 +69,13 @@ class PlaylistTest(unittest.TestCase):
         self.assertCountEqual([name for name, _ in entries], songs.values())
         return entries
 
+    def test_dpad_hero_songs(self):
+        self.copy_sources("music/maple-leaf-rag", "music/house-of-the-rising-sun")
+        self.playlist.write_text("maple-leaf-rag\nhouse-of-the-rising-sun\n")
+        self.make(f"PLAYLIST={self.playlist}")
+        # Match the game's five and seven ticks per row, respectively.
+        self.assertEqual(self.catalog(), [("maple", 11960), ("house", 11004)])
+
     def test_shared_banks(self):
         self.copy_sources("music/ice-cap-zone", "music/ribbon", "music/cyndi-lauper-medley")
         pair = "SONGS=ice-cap-zone ribbon"
@@ -260,13 +267,20 @@ class PlaylistTest(unittest.TestCase):
 
     def test_restore_default(self):
         self.copy_sources("music")
+        # Read the release order independently of both builders.
+        expected = subprocess.check_output(
+            ["make", "-s", "-f", "songs.mk", "-f", "-"], cwd=self.project, env=self.env,
+            input="list:\n\t@echo $(foreach song,$(SONGS),$($(song)_PREFIX))\n", text=True,
+        ).split()
+        self.assertNotIn("maple", expected)
+        self.assertNotIn("house", expected)
         self.make()
         original = self.rom.read_bytes()
         self.assertLessEqual(len(original), 256 * 1024, "default cartridge exceeds 256 KiB")
-        count = len(self.catalog())
+        self.assertEqual([name for name, _ in self.catalog()], expected)
         self.make("SONGS=ice-cap-zone", "all", "gbs")
         self.assertEqual(len(self.catalog()), 1)
-        self.assertEqual(self.rom.with_suffix(".gbs").read_bytes()[4], count)
+        self.assertEqual(self.rom.with_suffix(".gbs").read_bytes()[4], len(expected))
         self.make()
         self.assertEqual(self.rom.read_bytes(), original)
 

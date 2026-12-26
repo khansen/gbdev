@@ -41,7 +41,7 @@ songs.
 ## Build a custom cartridge
 
 For a recording, keep your running order in a text file outside the repo.
-Use one project name per line from the `SONGS` list in [songs.mk](songs.mk).
+Use one project name per line from `SONGS` or `EXTRA_SONGS` in [songs.mk](songs.mk).
 For example, save the following in `$HOME/songs.txt`.
 
 ```text
@@ -67,18 +67,18 @@ packs them into shared ROM banks, so shorter playlists can produce smaller ROMs.
 For a quick build, pass the list directly instead of using a file.
 
 ```sh
-make SONGS='live-and-learn welcome-to-paradise ribbon'
+make SONGS='maple-leaf-rag house-of-the-rising-sun'
 ```
 
 Both methods write `build/Mixcart.gb`. Copy it elsewhere to keep an edition.
 Repeat the same option with `size-report` or `verify-diff`. Running plain
-`make` restores the full cartridge. No clean step or edits to `songs.mk`
+`make` restores the default cartridge. No clean step or edits to `songs.mk`
 are needed. To run the playlist build tests, use
 `python3 -B tools/test_playlists.py`.
 
 ## Build a multi-track GBS
 
-Run `make gbs` to create `build/Mixcart.gbs` with all tracks in the
+Run `make gbs` to create `build/Mixcart.gbs` with the default tracks in the
 order listed in [songs.mk](songs.mk). The GBS player controls track
 selection and looping.
 
@@ -90,7 +90,7 @@ make gbs GBS_SONGS='ice-cap-zone live-and-learn risa-furanku-420' GBS_TITLE='My 
 
 Use 1–31 distinct names from [songs.mk](songs.mk). The limit keeps the
 GBS compatible with Game Music Emu. `GBS_SONGS` affects only the GBS.
-Run `make gbs` again to restore the full track list.
+Run `make gbs` again to restore the default track list.
 [Metadata settings](../../lib/gb/README.md#gbs-builds) also apply here.
 GBS v1 has a single title and artist field for the entire file. Multi-track
 builds credit `Various Artists / arr. K.Hansen`. A one-track selection uses
@@ -118,8 +118,8 @@ and B cancel/back actions, do not play a sound effect.
    if the GBS needs a shorter byline.
 2. Make sure the source `main.s` contains the correct `SNOWBRO NNN` header
    string.
-3. Add the slug to `SONGS` in `songs.mk`, in `SNOWBRO NNN` chronological order.
-   This order is used by both `ALBUM` and the `SINGLES` menu.
+3. In `songs.mk`, add the slug to `SONGS` in release order for the default
+   edition, or to `EXTRA_SONGS` for custom playlists only.
 4. Add the song fields in `songs.mk`:
    - `<slug>_SOURCE`
    - `<slug>_XM`
@@ -129,13 +129,20 @@ and B cancel/back actions, do not play a sound effect.
    - `<slug>_PREFIX`
    - `<slug>_TITLE` (up to 16 characters)
 5. Add `<slug>_SOURCE_ASSEMBLER := wla-gb` only for explicitly supported
-   WLA-GB projects. RGBASM is the default.
+   WLA-GB projects. RGBASM is the default. For D-Pad Hero arrangements,
+   follow the [XM speed settings](../../lib/gb/README.md#compile-time-options).
 6. Use the generic visualizer by default. Add visualizer hook fields only when
    the song has a custom visualizer ready.
-7. Run `make duration-report` and `make verify-durations` to check the loop points.
-8. Run `make size-report`, `make verify`, and `make verify-diff`.
-9. Listen to the ROM in an emulator or on hardware before treating the song as
-   convention-ready.
+7. Check the ROM and GBS with a playlist that includes the new song.
+   For example, to test both D-Pad Hero arrangements, run
+
+   ```sh
+   songs='maple-leaf-rag house-of-the-rising-sun'
+   make SONGS="$songs" size-report duration-report verify verify-durations verify-diff
+   make GBS_SONGS="$songs" verify-gbs
+   ```
+
+8. Listen to the ROM in an emulator or on hardware.
 
 ## Song timing
 

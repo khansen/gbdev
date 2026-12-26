@@ -167,7 +167,7 @@ visitor-facing convention use. They should not show the song list between songs.
   engine's `hShadowNR12`, `hShadowNR22`, `hShadowNR32`, `hShadowNR42`, and
   `GetMutedChannelsMask` values, and draws the shared `ball.bin` tiles.
 - The generic indicator labels each channel slot with 2x2 background-tile
-  button icons from `src/ui/udlr.bin`, in UP, DOWN, LEFT, RIGHT order.
+  button icons from `lib/gb/ui/udlr.bin`, in UP, DOWN, LEFT, RIGHT order.
 - Play Mode shows a shared `MASTER VOL: N` readout below the visualization,
   where `N` is the upper nibble of the shared engine's `hMasterVol` value in
   hexadecimal (`0` through `F`).
@@ -188,7 +188,7 @@ visitor-facing convention use. They should not show the song list between songs.
   handler flushes those commands with `FlushVramBuffer` early in the next
   VBlank.
 - Muted channels show the 2x2 background-tile mute icon from
-  `src/ui/mute.bin`, so a manually muted channel can be distinguished from an
+  `lib/gb/ui/mute.bin`, so a manually muted channel can be distinguished from an
   unmuted channel that is currently silent.
 - Future per-song visualizations can replace or extend the generic indicators
   and use the whole background nametable.
@@ -436,11 +436,9 @@ call `StopSound`, because `StopSound` clears active track state and would break
 Resume. The channel mute bits should remain unchanged so Resume restores the
 user's channel-toggle choices.
 
-The migrated GB music standalones and `mixcart` should assemble the
-shared engine with `-D NO_SONG_SPEED_ADJUSTMENT`. The older standalone engines
-used the XM song speed directly; omitting this define decrements the initial
-song speed and makes affected songs play too fast. Projects that intentionally
-want the D-Pad Hero speed adjustment should opt into that behavior explicitly.
+Mixcart and GBS use `NO_SONG_SPEED_ADJUSTMENT`. For songs marked
+`<slug>_XM_SPEED := 1`, their builders subtract one from each enabled
+track's initial speed to match D-Pad Hero. Speed commands stay unchanged.
 
 `DefaultWavRam` is not part of the shared engine. Each song project owns its
 active wave-RAM table, and the compilation imports that per-song table from the
@@ -531,6 +529,12 @@ lib/gb/
   sound-engine.s
   sound-engine.inc
   hardware.inc
+  ui/
+    ball.bin
+    font.bin
+    font.inc
+    mute.bin
+    udlr.bin
   tools/
     generate_song_asm.rb
 
@@ -541,8 +545,7 @@ music/mixcart/
   src/
     main.s
     ui/
-      ball.bin
-      font.bin
+      logo.bin
   tools/
     catalog_lib.rb
     generate_catalog_asm.rb
@@ -571,8 +574,8 @@ For each selected song, the manifest records:
   standalone ROM needs narrowly documented aggregate comparison tolerances
 
 The default `SONGS` list follows the `SNOWBRO NNN` release numbers in
-the source `main.s` files. An explicit `SONGS` or `PLAYLIST` build uses
-the supplied order.
+the source `main.s` files. Custom playlists can also select `EXTRA_SONGS`
+and use the supplied order.
 
 The build should depend directly on those source files. If a source XM,
 instrument map, `song.s`, or source `main.s` is touched, Make should regenerate

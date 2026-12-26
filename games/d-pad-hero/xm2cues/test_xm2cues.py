@@ -30,9 +30,11 @@ class CueTests(unittest.TestCase):
         return result.stdout
 
     def test_song_includes(self):
-        for song in ("house", "maple", "whiskey"):
+        music = GAME.parents[1] / "music"
+        for song, directory in (("house", music / "house-of-the-rising-sun"),
+                                ("maple", music / "maple-leaf-rag"), ("whiskey", GAME)):
             with self.subTest(song=song):
-                output = self.convert(song + ".xm", GAME)
+                output = self.convert(song + ".xm", directory)
                 self.assertEqual(output, (GAME / (song + "cues.inc")).read_bytes())
 
     def test_silent_track(self):

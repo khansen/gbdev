@@ -14,7 +14,7 @@ begin
           else
             raise "unknown playlist option #{mode}"
           end
-  songs = CatalogLib.select_songs(CatalogLib.load_manifest(manifest), slugs)
+  songs = CatalogLib.load_manifest(manifest, slugs)
   puts songs.map(&:slug).join(" ")
 rescue StandardError => e
   abort e.message

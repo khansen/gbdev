@@ -8,6 +8,7 @@ Song = Struct.new(
   :song_asm,
   :main_asm,
   :source_assembler,
+  :xm_speed,
   :prefix,
   :title,
   :quiet_tail,
@@ -22,7 +23,7 @@ Song = Struct.new(
 module CatalogLib
   module_function
 
-  def load_manifest(path)
+  def load_manifest(path, selection = nil)
     vars = {}
     logical_manifest_lines(path).each do |line|
       next if line.empty?
@@ -34,7 +35,8 @@ module CatalogLib
     end
 
     slugs = fetch(vars, "SONGS", "manifest").split(/\s+/)
-    slugs.map do |slug|
+    slugs.concat(vars.fetch("EXTRA_SONGS", "").split) if selection
+    catalog = slugs.map do |slug|
       Song.new(
         slug: slug,
         source: fetch(vars, "#{slug}_SOURCE", slug),
@@ -43,6 +45,7 @@ module CatalogLib
         song_asm: fetch(vars, "#{slug}_SONG_ASM", slug),
         main_asm: fetch(vars, "#{slug}_MAIN_ASM", slug),
         source_assembler: vars.fetch("#{slug}_SOURCE_ASSEMBLER", "rgbasm"),
+        xm_speed: vars.fetch("#{slug}_XM_SPEED", "0") == "1",
         prefix: fetch(vars, "#{slug}_PREFIX", slug),
         quiet_tail: vars["#{slug}_QUIET_TAIL"],
         title: fetch(vars, "#{slug}_TITLE", slug),
@@ -53,6 +56,7 @@ module CatalogLib
         diff_args: vars.fetch("#{slug}_DIFF_ARGS", "")
       )
     end
+    selection ? select_songs(catalog, selection) : catalog
   end
 
   def select_songs(catalog, slugs)
@@ -66,9 +70,7 @@ module CatalogLib
   end
 
   def rom_songs(path)
-    catalog = load_manifest(path)
-    selection = ENV["MIXCART_ROM_SONGS"]
-    selection ? select_songs(catalog, selection.split) : catalog
+    load_manifest(path, ENV["MIXCART_ROM_SONGS"]&.split)
   end
 
   def logical_manifest_lines(path)

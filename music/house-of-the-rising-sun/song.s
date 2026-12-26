@@ -105,5 +105,3 @@ db $40,$00,$00
 db $F0,$F0,$00
 db $08,$00,$00
 db $FF,$FF
-
-include "housesong.inc"

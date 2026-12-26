@@ -195,8 +195,9 @@ Compile-time options are independent unless stated otherwise.
 
 By default, `StartSong` follows the `games/d-pad-hero` convention and decrements
 the descriptor speed value when initializing tracks. Define
-`NO_SONG_SPEED_ADJUSTMENT` to use descriptor speeds as-is. Migrated standalone
-music projects and the compilation ROM define this flag.
+`NO_SONG_SPEED_ADJUSTMENT` to use descriptor speeds as-is. For a standalone
+that follows D-Pad Hero timing, add `--xm-speed` to `GBS_INPUTS` and set
+`<slug>_XM_SPEED := 1` in Mixcart's `songs.mk`.
 
 `SOUND_ENGINE_ENABLE_SFX`
 
@@ -206,12 +207,14 @@ tables referenced by the engine.
 
 `SOUND_ENGINE_ENABLE_PAUSE`
 
-Pause support is opt-in. Projects that do not define this flag do not pay the
-ROM cost for pause/unpause handling, paused render muting, or pause-safe output
-routing, and do not pay the HRAM cost for the output-routing shadow/pending
-mask.
+Enables pause and resume with saved output routing and temporary output masks.
 Projects that enable it can call `PauseMusic`, `UnpauseMusic`,
 `QueueSoundOutputMask`, `SilenceSoundOutput`, and `RestoreSoundOutput`.
+
+`SOUND_ENGINE_MUTE_ROUTING`
+
+The standalone player mutes both stereo outputs per channel and restores the
+song's current panning on unmute. Use this option only without pause or SFX.
 
 `SOUND_ENGINE_ENABLE_STOP`
 
