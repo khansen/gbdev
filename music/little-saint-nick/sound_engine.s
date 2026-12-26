@@ -1339,13 +1339,17 @@ set_instrument:
     bx lr
 
 @ r3 = new speed
-@ r0 is destroyed
+@ r0, r4, r5 are destroyed
 set_speed:
     ldr r0, =tracks
-    strb r3, [r0, #(TRACK_SPEED_BYTE + TRACK_SIZEOF*0)]
-    strb r3, [r0, #(TRACK_SPEED_BYTE + TRACK_SIZEOF*1)]
-    strb r3, [r0, #(TRACK_SPEED_BYTE + TRACK_SIZEOF*2)]
-    strb r3, [r0, #(TRACK_SPEED_BYTE + TRACK_SIZEOF*3)]
+    mov r4, #NUM_TRACKS
+    1:
+    ldrb r5, [r0, #TRACK_SPEED_BYTE]
+    cmp r5, #0xff @ unused track
+    strneb r3, [r0, #TRACK_SPEED_BYTE]
+    add r0, r0, #TRACK_SIZEOF
+    subs r4, r4, #1
+    bne 1b
     bx lr
 
 @@@@@@ pattern commands @@@@@@
@@ -1385,7 +1389,7 @@ set_speed_command:
     bl set_speed
     pop {lr}
     pop {r0, r1}
-    orrs r3, r3, #0 @ set carry to keep processing pattern data
+    cmp r3, #0 @ set carry to keep processing pattern data
     bx lr
 
 end_row_command:

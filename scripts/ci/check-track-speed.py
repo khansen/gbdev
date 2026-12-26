@@ -1,0 +1,100 @@
+"""Exercise sparse songs in the linked Game Gear and GBA players."""
+
+import re
+import struct
+import subprocess
+import sys
+from pathlib import Path
+
+from unicorn import Uc, UC_ARCH_ARM, UC_MODE_ARM
+from unicorn.arm_const import UC_ARM_REG_LR, UC_ARM_REG_PC, UC_ARM_REG_R0, UC_ARM_REG_SP
+from z80 import Z80Machine
+
+
+def game_gear(rom, header, orders):
+    symbols = {name: int(address, 16) for address, name in re.findall(
+        r"^00:([\da-fA-F]+) (\S+)$", rom.with_suffix(".sym").read_text(), re.M)}
+    cpu = Z80Machine()
+    cpu.memory[:0x8000] = rom.read_bytes()
+    cpu.set_breakpoint(0xe000)
+
+    def call(name):
+        cpu.pc = symbols[name]
+        cpu.sp = 0xdfee
+        cpu.memory[cpu.sp:cpu.sp + 2] = b"\x00\xe0"
+        cpu.run()
+        if cpu.pc != 0xe000:
+            raise RuntimeError(f"{name} stopped at {cpu.pc:#x}")
+
+    song = header + struct.pack("<HH", 0, 0x8100) + orders
+    cpu.memory[0x8000:0x8000 + len(song)] = song
+    cpu.memory[0x8100:0x8104] = struct.pack("<HH", 0x8200, 0x8300)
+    cpu.memory[0x8200:0x8200 + len(CHANGES)] = CHANGES
+    cpu.memory[0x8300:0x8302] = bytes([3, 0])
+    cpu.hl = 0x8000
+    call("StartSong")
+    while True:
+        call("UpdateSound")
+        yield [(cpu.memory[symbols[f"tracks.{i}.Speed"]],
+                cpu.memory[symbols[f"tracks.{i}.MasterVol"]]) for i in range(1, 5)]
+
+
+def gba(rom, header, orders):
+    nm = subprocess.check_output(["arm-none-eabi-nm", rom.with_suffix(".elf")], text=True)
+    symbols = {name: int(addr, 16) for addr, name in re.findall(r"^(\w+) . (\w+)$", nm, re.M)}
+    cpu = Uc(UC_ARCH_ARM, UC_MODE_ARM)
+    data = rom.read_bytes()
+    for base, size in [(0x02000000, 0x40000), (0x03000000, 0x8000),
+                       (0x04000000, 0x1000), (0x08000000, (len(data) + 4095) & ~4095)]:
+        cpu.mem_map(base, size)
+    cpu.mem_write(0x08000000, data)
+
+    def call(name, end):
+        cpu.reg_write(UC_ARM_REG_SP, 0x03007f00)
+        cpu.reg_write(UC_ARM_REG_LR, 0x02001000)
+        cpu.emu_start(symbols[name], end, count=10000)
+        if cpu.reg_read(UC_ARM_REG_PC) != end:
+            raise RuntimeError(f"{name} did not finish")
+
+    cpu.mem_write(0x02000000, struct.pack("<II", 0, 0x02000100) + header + orders)
+    cpu.mem_write(0x02000100, struct.pack("<II", 0x02000200, 0x02000300))
+    cpu.mem_write(0x02000200, CHANGES)
+    cpu.mem_write(0x02000300, bytes([3, 0]))
+    cpu.reg_write(UC_ARM_REG_R0, 0x02000000)
+    call("start_song", 0x02001000)
+    # Stop after the sequencer, before rendering or running the DMA-loaded mixer.
+    renderer = symbols.get("render_channel3_shadow_registers") or symbols["render_channel1"]
+    size = symbols["TRACK_SIZEOF"]
+    while True:
+        call("update_sound", renderer)
+        tracks = cpu.mem_read(symbols["tracks"], size * 4)
+        yield [(tracks[i + symbols["TRACK_SPEED_BYTE"]], tracks[i + symbols["TRACK_MASTERVOL_BYTE"]])
+               for i in range(0, len(tracks), size)]
+
+
+# Each speed command has a volume command on the same row to test continuation.
+CHANGES = bytes([3, 7, 0xc2, 0xdb, 0xf3, 0xf2, 17, 0xde, 0xf3, 0xc0, 0xda, 0xf3])
+
+
+def check(rom):
+    player = game_gear if rom.suffix == ".gg" else gba
+    for mask in range(1, 16):
+        # The first enabled channel sets the tempo. The others play silent rows.
+        lead = next(i for i in range(4) if mask & (1 << i))
+        header = b"".join(bytes([0 if i == lead else 3, 1]) if mask & (1 << i) else b"\xff"
+                          for i in range(4))
+        ticks = player(rom, header, bytes([0, 0xfe, 0, 1, 0xfe, 3]))
+        rows = [(3, 0xb0)] * 3 + [(17, 0xe0)] * 17 + [(1, 0xa0)]
+        for tick, (speed, volume) in enumerate(rows):
+            tracks = next(ticks)
+            for i, state in enumerate(tracks):
+                expected = (speed if mask & (1 << i) else 255, volume if i == lead else 0xf0)
+                if state != expected:
+                    raise AssertionError(f"{rom} mask {mask:04b} tick {tick} track {i}: "
+                                         f"{state} != {expected}")
+    print(f"PASS {rom}")
+
+
+if __name__ == "__main__":
+    for path in sys.argv[1:]:
+        check(Path(path))
