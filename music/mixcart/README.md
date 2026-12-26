@@ -129,13 +129,20 @@ and B cancel/back actions, do not play a sound effect.
    - `<slug>_PREFIX`
    - `<slug>_TITLE` (up to 16 characters)
 5. Add `<slug>_SOURCE_ASSEMBLER := wla-gb` only for explicitly supported
-   WLA-GB projects. RGBASM is the default.
+   WLA-GB projects. RGBASM is the default. For D-Pad Hero arrangements,
+   follow the [XM speed settings](../../lib/gb/README.md#compile-time-options).
 6. Use the generic visualizer by default. Add visualizer hook fields only when
    the song has a custom visualizer ready.
-7. Run `make duration-report` and `make verify-durations` to check the loop points.
-8. Run `make size-report`, `make verify`, and `make verify-diff`.
-9. Listen to the ROM in an emulator or on hardware before treating the song as
-   convention-ready.
+7. Check the ROM and GBS with a playlist that includes the new song.
+   For example, to test both D-Pad Hero arrangements, run
+
+   ```sh
+   songs='maple-leaf-rag house-of-the-rising-sun'
+   make SONGS="$songs" size-report duration-report verify verify-durations verify-diff
+   make GBS_SONGS="$songs" verify-gbs
+   ```
+
+8. Listen to the ROM in an emulator or on hardware.
 
 ## Song timing
 
