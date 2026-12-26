@@ -1,4 +1,4 @@
-"""Exercise sparse songs in the linked Game Gear and GBA players."""
+"""Exercise the linked Game Gear and GBA players."""
 
 import re
 import struct
@@ -52,7 +52,7 @@ def game_gear(rom, header, orders):
                 cpu.memory[symbols[f"tracks.{i}.MasterVol"]]) for i in range(1, 5)]
 
 
-def gba(rom, header, orders):
+def gba_ticks(rom, header, orders, first, second=bytes([3, 0])):
     nm = subprocess.check_output(["arm-none-eabi-nm", rom.with_suffix(".elf")], text=True)
     symbols = {name: int(addr, 16) for addr, name in re.findall(r"^(\w+) . (\w+)$", nm, re.M)}
     cpu = Uc(UC_ARCH_ARM, UC_MODE_ARM)
@@ -69,10 +69,11 @@ def gba(rom, header, orders):
         if cpu.reg_read(UC_ARM_REG_PC) != end:
             raise RuntimeError(f"{name} did not finish")
 
-    cpu.mem_write(0x02000000, struct.pack("<II", 0, 0x02000100) + header + orders)
-    cpu.mem_write(0x02000100, struct.pack("<II", 0x02000200, 0x02000300))
-    cpu.mem_write(0x02000200, CHANGES)
-    cpu.mem_write(0x02000300, bytes([3, 0]))
+    tables = struct.pack("<II", symbols["song_instrument_table"], 0x02000100)
+    cpu.mem_write(0x02000000, tables + header + orders)
+    cpu.mem_write(0x02000100, struct.pack("<II", 0x02000200, 0x02000600))
+    cpu.mem_write(0x02000200, first)
+    cpu.mem_write(0x02000600, second)
     cpu.reg_write(UC_ARM_REG_R0, 0x02000000)
     call("start_song", 0x02001000)
     # Stop after the sequencer, before rendering or running the DMA-loaded mixer.
@@ -91,9 +92,36 @@ def gba(rom, header, orders):
         call("update_sound", renderer)
         if visited != expected:
             raise AssertionError(f"{rom}: unexpected track order {visited}")
-        tracks = cpu.mem_read(symbols["tracks"], size * 4)
+        yield cpu.mem_read(symbols["tracks"], size * 4), symbols
+
+
+def gba(rom, header, orders):
+    for tracks, symbols in gba_ticks(rom, header, orders, CHANGES):
+        size = symbols["TRACK_SIZEOF"]
         yield [(tracks[i + symbols["TRACK_SPEED_BYTE"]], tracks[i + symbols["TRACK_MASTERVOL_BYTE"]])
                for i in range(0, len(tracks), size)]
+
+
+def check_rows(rom):
+    # The second pattern changes volume for one tick, then the order loops.
+    header = bytes([0, 1, 0xff, 0xff, 0xff])
+    orders = bytes([0, 1, 0xfe, 0])
+    second = bytes([1, 1, 0xd3, 0xf3])
+    for rows, dense in [(255, False), (256, False), (256, True)]:
+        if dense:
+            body = (b"\xff" + bytes([0xd8, 0xf3]) * 8) * 32
+        else:
+            body = bytes([1, 0xd8, 0xf3]) + bytes(31)
+        first = bytes([rows & 0xff]) + body
+        ticks = gba_ticks(rom, header, orders, first, second)
+        for tick in range(rows + 2):
+            tracks, symbols = next(ticks)
+            actual = (tracks[symbols["TRACK_PATTERN_ROW_BYTE"]],
+                      tracks[symbols["TRACK_MASTERVOL_BYTE"]])
+            expected = (tick if tick < rows else 0, 0x30 if tick == rows else 0x80)
+            if actual != expected:
+                raise AssertionError(f"{rom} {rows} rows/{len(first)} bytes tick {tick}: "
+                                     f"{actual} != {expected}")
 
 
 # Each speed command has a volume command on the same row to test continuation.
@@ -101,6 +129,8 @@ CHANGES = bytes([3, 7, 0xc2, 0xdb, 0xf3, 0xf2, 17, 0xde, 0xf3, 0xc0, 0xda, 0xf3]
 
 
 def check(rom):
+    if rom.suffix == ".gba":
+        check_rows(rom)
     player = game_gear if rom.suffix == ".gg" else gba
     for mask in range(1, 16):
         # The first enabled channel sets the tempo. The others play silent rows.

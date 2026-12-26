@@ -814,6 +814,7 @@ update_sound__next_row:
     ldrb r2, [r0, #TRACK_PATTERN_ROWCOUNT_BYTE]
     ldrb r3, [r0, #TRACK_PATTERN_ROW_BYTE]
     add r3, r3, #1
+    and r3, r3, #0xff @ 256 rows are encoded as zero
     cmp r3, r2 @ row == rowCount?
     bne update_sound__no_new_pattern
     @ end of pattern
