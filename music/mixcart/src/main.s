@@ -362,6 +362,9 @@ CopyData:
     ret
 
 InitSoundHardware:
+    ; Clear the boot ROM's channel 1 sweep before playing music.
+    xor a
+    ldh [rAUDENA], a
     ld a, $80
     ldh [rAUDENA], a
     ld a, $77

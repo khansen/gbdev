@@ -16,6 +16,7 @@ import numpy as np
 
 MBC5_CART_TYPE = 0x19
 LCDC = 0xFF40
+NR10 = 0xFF10
 NR51 = 0xFF25
 NR52 = 0xFF26
 WY = 0xFF4A
@@ -950,6 +951,7 @@ def require_root_menu(pyboy, addrs: dict[str, int], label: str) -> None:
 
 
 def verify_root_menu(pyboy, addrs: dict[str, int], banks: list[int]) -> None:
+    require(read_mem(pyboy, NR10) & 0x7F == 0, "channel 1 sweep still enabled at boot")
     require(read_mem(pyboy, addrs["hPlaybackActive"]) == 0, "root menu boot unexpectedly has active playback")
     require(read_mem(pyboy, addrs["hCurrentRootMenuItem"]) == ROOT_OPTION_ALBUM, "root menu did not select Album")
     require_root_menu(pyboy, addrs, "root menu")
