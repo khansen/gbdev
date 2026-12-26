@@ -4,13 +4,14 @@ require "fileutils"
 require "tmpdir"
 require_relative "credits"
 require_relative "check_xm2gb"
+require_relative "use_xm_speed"
 
 module GBS
   LIB = File.expand_path("..", __dir__)
   LOAD = 0x400
   HEADER = 0x70
   BANK_SIZE = 0x4000
-  Source = Struct.new(:source, :xm, :instruments, :song_asm, :main_asm, :source_assembler)
+  Source = Struct.new(:source, :xm, :instruments, :song_asm, :main_asm, :source_assembler, :xm_speed)
 
   module_function
 
@@ -42,6 +43,7 @@ module GBS
       run(converter, "--label-prefix=#{prefix}",
           "--instruments-map=#{File.join(source, song.instruments)}",
           File.join(source, song.xm), out: File.join(dir, inc), chdir: dir)
+      XMSpeed.apply(File.join(dir, inc), prefix) if song.xm_speed
       run(RbConfig.ruby, File.join(__dir__, "generate_song_asm.rb"), prefix, prefix, bank.to_s,
           File.join(source, song.song_asm), File.join(source, song.main_asm),
           inc, "#{prefix}.s", song.source_assembler, chdir: dir)
@@ -96,7 +98,8 @@ module GBS
 end
 
 if $PROGRAM_NAME == __FILE__
+  xm_speed = ARGV.delete("--xm-speed")
   output, xm, assembler = ARGV
-  song = GBS::Source.new(".", xm, "instruments.txt", "song.s", "main.s", assembler)
+  song = GBS::Source.new(".", xm, "instruments.txt", "song.s", "main.s", assembler, xm_speed)
   GBS.build(output, [song])
 end

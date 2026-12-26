@@ -111,8 +111,9 @@ $(ROM): $(GENERATED_DIR)/sources.ok $(OBJS) FORCE
 	cmp -s "$$tmp/rom" "$@" || mv "$$tmp/rom" "$@"
 
 $(BUILD_DIR)/main.o: src/main.s $(SHARED_ENGINE_DIR)/hardware.inc $(SOUND_ENGINE_INC) \
-		src/ui/font.bin src/ui/ball.bin src/ui/udlr.bin \
-		src/ui/mute.bin src/ui/logo.bin \
+		$(SHARED_ENGINE_DIR)/ui/font.inc $(SHARED_ENGINE_DIR)/ui/font.bin \
+		$(SHARED_ENGINE_DIR)/ui/ball.bin $(SHARED_ENGINE_DIR)/ui/udlr.bin \
+		$(SHARED_ENGINE_DIR)/ui/mute.bin src/ui/logo.bin \
 		$(GENERATED_DIR)/catalog.inc FORCE
 	mkdir -p $(BUILD_DIR)
 	$(RGBASM) $(RGBASM_INCLUDES) -I $(GENERATED_DIR)/ -o $@ $<
@@ -137,9 +138,12 @@ $(GENERATED_DIR)/$(1).s: $($(1)_SOURCE)/$($(1)_SONG_ASM) $($(1)_SOURCE)/$($(1)_M
 		$(GENERATED_DIR)/$(1).inc $$@ \
 		$(or $($(1)_SOURCE_ASSEMBLER),rgbasm)
 
-$(GENERATED_DIR)/$(1).inc: $($(1)_SOURCE)/$($(1)_XM) $($(1)_SOURCE)/$($(1)_INSTRUMENTS) Makefile | $(GENERATED_DIR)/sources.ok
+$(GENERATED_DIR)/$(1).inc: $($(1)_SOURCE)/$($(1)_XM) $($(1)_SOURCE)/$($(1)_INSTRUMENTS) Makefile $(MANIFEST) $(SHARED_ENGINE_DIR)/tools/use_xm_speed.rb | $(GENERATED_DIR)/sources.ok
 	mkdir -p $(GENERATED_DIR)
 	$(XM2GB) --label-prefix=$($(1)_PREFIX) --instruments-map=$($(1)_SOURCE)/$($(1)_INSTRUMENTS) $$< > $$@
+ifeq ($($(1)_XM_SPEED),1)
+	$(RUBY) $(SHARED_ENGINE_DIR)/tools/use_xm_speed.rb $$@ $($(1)_PREFIX)
+endif
 endef
 
 $(foreach song,$(ROM_SONGS),$(eval $(call SONG_RULES,$(song))))

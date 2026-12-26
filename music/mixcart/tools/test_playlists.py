@@ -69,6 +69,13 @@ class PlaylistTest(unittest.TestCase):
         self.assertCountEqual([name for name, _ in entries], songs.values())
         return entries
 
+    def test_dpad_hero_songs(self):
+        self.copy_sources("music/maple-leaf-rag", "music/house-of-the-rising-sun")
+        self.playlist.write_text("maple-leaf-rag\nhouse-of-the-rising-sun\n")
+        self.make(f"PLAYLIST={self.playlist}")
+        # Match the game's five and seven ticks per row, respectively.
+        self.assertEqual(self.catalog(), [("maple", 11960), ("house", 11004)])
+
     def test_shared_banks(self):
         self.copy_sources("music/ice-cap-zone", "music/ribbon", "music/cyndi-lauper-medley")
         pair = "SONGS=ice-cap-zone ribbon"

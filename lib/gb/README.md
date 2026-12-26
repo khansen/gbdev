@@ -195,8 +195,9 @@ Compile-time options are independent unless stated otherwise.
 
 By default, `StartSong` follows the `games/d-pad-hero` convention and decrements
 the descriptor speed value when initializing tracks. Define
-`NO_SONG_SPEED_ADJUSTMENT` to use descriptor speeds as-is. Migrated standalone
-music projects and the compilation ROM define this flag.
+`NO_SONG_SPEED_ADJUSTMENT` to use descriptor speeds as-is. For a standalone
+that follows D-Pad Hero timing, add `--xm-speed` to `GBS_INPUTS` and set
+`<slug>_XM_SPEED := 1` in Mixcart's `songs.mk`.
 
 `SOUND_ENGINE_ENABLE_SFX`
 

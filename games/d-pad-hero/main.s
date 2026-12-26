@@ -6998,8 +6998,10 @@ include "housecues.inc"
 SECTION "Song data", ROM0
 
 INCLUDE "whiskeysong.s"
-INCLUDE "maplesong.s"
-INCLUDE "housesong.s"
+INCLUDE "../../music/maple-leaf-rag/song.s"
+INCLUDE "../../music/maple-leaf-rag/song.inc"
+INCLUDE "../../music/house-of-the-rising-sun/song.s"
+INCLUDE "../../music/house-of-the-rising-sun/song.inc"
 INCLUDE "silentsong.s"
 
 SECTION "SFX data", ROM0

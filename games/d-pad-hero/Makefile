@@ -1,6 +1,8 @@
 .DELETE_ON_ERROR:
 
 PROGRAM = DPadHero
+MAPLE := ../../music/maple-leaf-rag
+HOUSE := ../../music/house-of-the-rising-sun
 
 $(PROGRAM).gb: $(PROGRAM).o
 	rgblink -t -n $(PROGRAM).sym -m $(PROGRAM).map -o $(PROGRAM).gb $(PROGRAM).o
@@ -22,11 +24,11 @@ $(PROGRAM).o: main.s \
 	whiskeysong.s \
 	whiskeysong.inc \
 	whiskeycues.inc \
-	maplesong.s \
-	maplesong.inc \
+	$(MAPLE)/song.s \
+	$(MAPLE)/song.inc \
 	maplecues.inc \
-	housesong.s \
-	housesong.inc \
+	$(HOUSE)/song.s \
+	$(HOUSE)/song.inc \
 	housecues.inc \
 	silentsong.s \
 	silentsong.inc \
@@ -37,20 +39,20 @@ $(PROGRAM).o: main.s \
 whiskeysong.inc: whiskey.xm whiskey-instruments.txt
 	xm2gb --instruments-map=whiskey-instruments.txt $< > $@
 
+$(MAPLE)/song.inc: $(MAPLE)/maple.xm $(MAPLE)/instruments.txt
+	$(MAKE) -C $(MAPLE) song.inc
+
+$(HOUSE)/song.inc: $(HOUSE)/house.xm $(HOUSE)/instruments.txt
+	$(MAKE) -C $(HOUSE) song.inc
+
+xm2cues/xm2cues: $(wildcard xm2cues/*.c xm2cues/*.h)
+	$(MAKE) -C xm2cues
+
 whiskeycues.inc: whiskey.xm
-	xm2cues/xm2cues $< > whiskeycues.inc
-
-maplesong.inc: maple.xm maple-instruments.txt
-	xm2gb --instruments-map=maple-instruments.txt $< > $@
-
-maplecues.inc: maple.xm
-	xm2cues/xm2cues $< > maplecues.inc
-
-housesong.inc: house.xm house-instruments.txt
-	xm2gb --instruments-map=house-instruments.txt $< > $@
-
-housecues.inc: house.xm
-	xm2cues/xm2cues $< > housecues.inc
+maplecues.inc: $(MAPLE)/maple.xm
+housecues.inc: $(HOUSE)/house.xm
+whiskeycues.inc maplecues.inc housecues.inc: xm2cues/xm2cues
+	cd "$(dir $(filter %.xm,$^))" && "$(CURDIR)/xm2cues/xm2cues" "$(notdir $(filter %.xm,$^))" > "$(CURDIR)/$@"
 
 silentsong.inc: silent.xm whiskey-instruments.txt
 	xm2gb --instruments-map=whiskey-instruments.txt $< > $@

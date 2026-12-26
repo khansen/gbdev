@@ -10,6 +10,9 @@ SONGS := super-mario-land ribbon eh-eh-nothing-else-i-can-say \
 	severance rain-man super-mario-64-staff-roll what-im-made-of \
 	its-8bit-time
 
+# Also available for custom ROM and GBS playlists.
+EXTRA_SONGS := maple-leaf-rag house-of-the-rising-sun
+
 super-mario-land_SOURCE := ../super-mario-land
 super-mario-land_XM := SONG.XM
 super-mario-land_INSTRUMENTS := instruments.txt
@@ -249,3 +252,22 @@ risa-furanku-420_MAIN_ASM := main.s
 risa-furanku-420_SOURCE_ASSEMBLER := wla-gb
 risa-furanku-420_PREFIX := risa_furanku_420
 risa-furanku-420_TITLE := RISA FURANKU 420
+
+maple-leaf-rag_SOURCE := ../maple-leaf-rag
+maple-leaf-rag_XM := maple.xm
+maple-leaf-rag_INSTRUMENTS := instruments.txt
+maple-leaf-rag_SONG_ASM := song.s
+maple-leaf-rag_MAIN_ASM := main.s
+maple-leaf-rag_PREFIX := maple
+maple-leaf-rag_XM_SPEED := 1
+maple-leaf-rag_TITLE := MAPLE LEAF RAG
+maple-leaf-rag_DIFF_ARGS := --diff-frames 11960
+
+house-of-the-rising-sun_SOURCE := ../house-of-the-rising-sun
+house-of-the-rising-sun_XM := house.xm
+house-of-the-rising-sun_INSTRUMENTS := instruments.txt
+house-of-the-rising-sun_SONG_ASM := song.s
+house-of-the-rising-sun_MAIN_ASM := main.s
+house-of-the-rising-sun_PREFIX := house
+house-of-the-rising-sun_XM_SPEED := 1
+house-of-the-rising-sun_TITLE := HOUSE RISING SUN

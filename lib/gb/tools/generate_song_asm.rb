@@ -69,9 +69,10 @@ source = File.read(source_path)
 wave_ram = extract_wave_ram(main_path)
 
 labels = source.scan(/^([A-Za-z_][A-Za-z0-9_]*):/).flatten
-rewrites = labels.to_h { |label| [label, "#{prefix}_#{label}"] }
-rewrites["SONG_instrument_table"] = "#{prefix}_instrument_table"
-rewrites["song_instrument_table"] = "#{prefix}_instrument_table"
+rewrites = labels.to_h do |label|
+  name = label.end_with?("_instrument_table") ? "instrument_table" : label
+  [label, "#{prefix}_#{name}"]
+end
 
 rewritten_lines = source.lines.map do |line|
   next nil if line =~ /^\s*\.?include\s+"song\.inc"\s*$/i
