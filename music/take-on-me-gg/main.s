@@ -1827,6 +1827,7 @@ EffectTick:
     ld a, [hl] ; Effect_Param
     inc l
     and a, $0f ; VibratoDepth in lower 4 bits
+    jr z, .vib_advance
     ld e, a
     ld d, 0
     xor a, a
@@ -1870,8 +1871,8 @@ EffectTick:
     jr nc, .vib_done
     inc [hl] ; PeriodHi
     .vib_done:
-    ; increment pos
     pop hl ; Effect_Pos
+    .vib_advance:
     ld a, [hl] ; Effect_Pos
     dec l
     ld c, a

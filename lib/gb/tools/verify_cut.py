@@ -35,7 +35,7 @@ Test:
     ld hl, Song
     call StartSong
     ld de, $c200
-    ld b, 12 * 5
+    ld b, 13 * 5
 .tick:
     push bc
     push de
@@ -52,6 +52,15 @@ Test:
         inc l
         inc l
         assert Track_MasterVol == Track_Effect_Pos + 3
+        ld a, [hl]
+        ld [de], a
+        inc de
+        inc l
+        inc l
+        assert Track_PeriodLo == Track_MasterVol + 2
+        ld a, [hli]
+        ld [de], a
+        inc de
         ld a, [hl]
         ld [de], a
         inc de
@@ -76,7 +85,7 @@ Sustain:
 Patterns:
     dw Pattern
 Pattern:
-    db 12, $ff
+    db 13, $ff
     db $f2,5, $b0, $e5,$37, $24
     db $e4,$73, $f3
     db $e5,$38, $f3
@@ -85,11 +94,12 @@ Pattern:
     db $e3,4, $18
     db $e8,4, $f3       ; held cut after portamento
     db $df, $e8,4, $f3  ; repeated held cut, restore volume without a note
-    db $0f
+    db $1f
     db $df, $e8,0, $f3  ; immediate cut
     db $e4,$73, $24
     db $e4,$73, $f3     ; vibrato continues
     db $e8,4, $24       ; cut on a new note
+    db $df, $e4,$70, $24 ; zero depth
 """
 
 
@@ -111,15 +121,25 @@ def main():
             phases = {row: range(1, 6) for row in cuts}
             phases[3] = [5, 0, 1, 2, 3]  # Arpeggio wraps every six ticks.
             phases[10] = [42, 49, 56, 63, 70]  # Vibrato advances by seven.
+            phases[12] = [7, 14, 21, 28, 35]
             for row, phase in phases.items():
                 for tick, pos in enumerate(phase):
                     expected = [pos, 0 if tick >= cuts.get(row, 5) else 0xf0]
                     for track in range(4):
-                        addr = 0xc200 + 8 * (row * 5 + tick) + 2 * track
+                        addr = 0xc200 + 16 * (row * 5 + tick) + 4 * track
                         actual = list(gb.memory[addr:addr + 2])
                         if actual != expected:
                             raise RuntimeError(f"track {track} row {row} tick {tick}: "
                                                f"expected phase/volume {expected}, got {actual}")
+
+            def periods(track, row):
+                start = 0xc200 + 16 * row * 5 + 4 * track + 2
+                return [bytes(gb.memory[i:i + 2]) for i in range(start, start + 80, 16)]
+
+            for track in range(4):
+                normal = periods(track, 9)
+                if len(set(normal)) < 2 or periods(track, 12) != [normal[0]] * 5:
+                    raise RuntimeError(f"track {track}: wrong vibrato depth")
         finally:
             gb.stop(save=False)
     print("Held and new-note cuts and continuous vibrato/arpeggio passed on all four tracks")

@@ -2254,6 +2254,7 @@ EffectTick:
     ; *** convert sine value to real delta freq, according to vibrato depth ***
     ld a, [ix + Track.Effect_Param]
     and a, $0f ; VibratoDepth in lower 4 bits
+    jr z, .vib_done
     ld e, a
     ld d, 0
     xor a, a

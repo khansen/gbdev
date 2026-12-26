@@ -77,15 +77,20 @@ def check_global_volume(rom, channel):
             raise AssertionError(f"{rom} {track} global volume, note, pointer: {actual} != {expected}")
 
 
-def game_gear(rom, header, orders):
+def gg_player(rom, header, orders, first):
     cpu, symbols, call = z80_player(rom)
-    song = header + struct.pack("<HH", 0, 0x8100) + orders
+    song = header + struct.pack("<HH", symbols["song_instrument_table"], 0x8100) + orders
     cpu.memory[0x8000:0x8000 + len(song)] = song
     cpu.memory[0x8100:0x8104] = struct.pack("<HH", 0x8200, 0x8300)
-    cpu.memory[0x8200:0x8200 + len(CHANGES)] = CHANGES
+    cpu.memory[0x8200:0x8200 + len(first)] = first
     cpu.memory[0x8300:0x8302] = bytes([3, 0])
     cpu.hl = 0x8000
     call("StartSong")
+    return cpu, symbols, call
+
+
+def game_gear(rom, header, orders):
+    cpu, symbols, call = gg_player(rom, header, orders, CHANGES)
     while True:
         call("UpdateSound")
         yield [(cpu.memory[symbols[f"tracks.{i}.Speed"]],
@@ -164,18 +169,34 @@ def check_rows(rom):
                                      f"{actual} != {expected}")
 
 
+def vibrato_ticks(rom, pattern):
+    header = bytes([0, 64, 0xff, 0xff, 0xff])
+    orders = bytes([0, 0xfe, 0])
+    if rom.suffix == ".gba":
+        for tracks, symbols in gba_ticks(rom, header, orders, pattern):
+            yield (tracks[symbols["TRACK_EFFECT_POS_BYTE"]],
+                   struct.unpack_from("<H", tracks, symbols["TRACK_PERIOD_HWORD"])[0])
+    elif rom.suffix == ".gg":
+        cpu, symbols, call = gg_player(rom, header, orders, pattern)
+    else:
+        cpu, symbols, call = sms_player(rom, 0, 64, pattern)
+    while True:
+        call("UpdateSound")
+        yield (cpu.memory[symbols["tracks.1.Effect_Pos"]],
+               struct.unpack_from("<H", cpu.memory, symbols["tracks.1.PeriodLo"])[0])
+
+
 def check_vibrato(rom):
     # Speed 7 visits all 64 sine phases in one row, including both extrema.
-    header = bytes([0, 64, 0xff, 0xff, 0xff])
     for depth in range(16):
         pattern = bytes([1, 1, 0xb0, 0xe4, 0x70 | depth, 0x2c])
-        ticks = gba_ticks(rom, header, bytes([0, 0xfe, 0]), pattern)
+        ticks = vibrato_ticks(rom, pattern)
         periods = []
         for tick in range(64):
-            tracks, symbols = next(ticks)
-            if tracks[symbols["TRACK_EFFECT_POS_BYTE"]] != (7 * (tick + 1)) & 0xff:
+            phase, period = next(ticks)
+            if phase != (7 * (tick + 1)) & 0xff:
                 raise AssertionError(f"{rom} vibrato depth {depth} tick {tick}: wrong phase")
-            periods.append(struct.unpack_from("<H", tracks, symbols["TRACK_PERIOD_HWORD"])[0])
+            periods.append(period)
         delta = 255 * depth // 128
         if (min(periods), max(periods)) != (periods[0] - delta, periods[0] + delta):
             raise AssertionError(f"{rom} vibrato depth {depth}: wrong pitch range")
@@ -211,7 +232,7 @@ def check(rom):
         check_speed(rom)
         if rom.suffix == ".gba":
             check_rows(rom)
-            check_vibrato(rom)
+    check_vibrato(rom)
     print(f"PASS {rom}")
 
 
