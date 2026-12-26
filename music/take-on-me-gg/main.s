@@ -1637,13 +1637,20 @@ SetInstrument:
 SetSpeed:
     push de
     push hl
+    push bc
     ld hl, tracks + Track.Speed
     ld de, _sizeof_Track
-    ld [hl], a ; Speed
-    .rept NUM_TRACKS - 1
+    ld b, NUM_TRACKS
+    ld c, a
+    @loop:
+    ld a, [hl]
+    cp a, $ff ; unused track
+    jr z, @skip
+    ld [hl], c
+    @skip:
     add hl, de
-    ld [hl], a ; Speed
-    .endr
+    djnz @loop
+    pop bc
     pop hl ; Pattern_Ptr (lo)
     pop de ; pattern data ptr
     ret
