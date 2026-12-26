@@ -6,8 +6,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from unicorn import Uc, UC_ARCH_ARM, UC_MODE_ARM
-from unicorn.arm_const import UC_ARM_REG_LR, UC_ARM_REG_PC, UC_ARM_REG_R0, UC_ARM_REG_SP
+from unicorn import Uc, UC_ARCH_ARM, UC_HOOK_CODE, UC_MODE_ARM
+from unicorn.arm_const import UC_ARM_REG_LR, UC_ARM_REG_PC, UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_SP
 from z80 import Z80Machine
 
 
@@ -18,11 +18,12 @@ def game_gear(rom, header, orders):
     cpu.memory[:0x8000] = rom.read_bytes()
     cpu.set_breakpoint(0xe000)
     visited = []
-    # B holds the track index and must survive SetSpeed.
+    expected = [(i, symbols[f"tracks.{i + 1}.Speed"]) for i in range(4)]
+    # Check the index and the actual track pointer independently.
     cpu.mark_addr(symbols["UpdateSound@loop"], cpu.READ_MARK)
 
     def read(address):
-        visited.append(cpu.b)
+        visited.append((cpu.b, cpu.hl))
         return cpu.memory[address]
 
     cpu.set_read_callback(read)
@@ -45,7 +46,7 @@ def game_gear(rom, header, orders):
     while True:
         visited.clear()
         call("UpdateSound")
-        if visited != [0, 1, 2, 3]:
+        if visited != expected:
             raise AssertionError(f"{rom}: unexpected track order {visited}")
         yield [(cpu.memory[symbols[f"tracks.{i}.Speed"]],
                 cpu.memory[symbols[f"tracks.{i}.MasterVol"]]) for i in range(1, 5)]
@@ -77,8 +78,19 @@ def gba(rom, header, orders):
     # Stop after the sequencer, before rendering or running the DMA-loaded mixer.
     renderer = symbols.get("render_channel3_shadow_registers") or symbols["render_channel1"]
     size = symbols["TRACK_SIZEOF"]
+    expected = [(4 - i, symbols["tracks"] + i * size) for i in range(4)]
+    visited = []
+
+    def visit(cpu, address, length, data):
+        visited.append((cpu.reg_read(UC_ARM_REG_R1), cpu.reg_read(UC_ARM_REG_R0)))
+
+    loop = symbols["update_sound__loop"]
+    cpu.hook_add(UC_HOOK_CODE, visit, begin=loop, end=loop)
     while True:
+        visited.clear()
         call("update_sound", renderer)
+        if visited != expected:
+            raise AssertionError(f"{rom}: unexpected track order {visited}")
         tracks = cpu.mem_read(symbols["tracks"], size * 4)
         yield [(tracks[i + symbols["TRACK_SPEED_BYTE"]], tracks[i + symbols["TRACK_MASTERVOL_BYTE"]])
                for i in range(0, len(tracks), size)]
