@@ -479,11 +479,7 @@ UpdateSound:
     @loop:
     ld a, [ix + Track.Speed]
     cp a, $ff   ; is track used?
-    jr nz, @process_track
-    ld de, _sizeof_Track
-    add ix, de
-    jp @next_track
-    @process_track:
+    jp z, @next_track
     inc [ix + Track.Tick]
     cp a, [ix + Track.Tick] ; speed == tick?
     jr z, @next_row

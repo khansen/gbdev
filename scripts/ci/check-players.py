@@ -18,51 +18,67 @@ def z80_player(rom):
     cpu.memory[:0x8000] = rom.read_bytes()
     cpu.set_breakpoint(0xe000)
 
-    def call(name):
-        cpu.pc = symbols[name]
-        cpu.sp = 0xdfee
-        cpu.memory[cpu.sp:cpu.sp + 2] = b"\x00\xe0"
-        cpu.run()
-        if cpu.pc != 0xe000 or cpu.sp != 0xdff0:
-            raise RuntimeError(f"{rom}: {name} stopped at {cpu.pc:#x} with SP={cpu.sp:#x}")
-
-    return cpu, symbols, call
-
-
-def check_global_volume(rom):
-    cpu, symbols, call = z80_player(rom)
-    # Enable just the first PSG track. Each F7 must continue into a note.
-    tables = struct.pack("<HHHH", 0x8100, 0x8200, symbols["song_chn0_instrument_table"], 0)
-    song = bytes([13, 1]) + tables + bytes(12 * 8)
-    cpu.memory[0x8000:0x8000 + len(song)] = song
-    cpu.memory[0x8100:0x8103] = bytes([0, 0xfe, 0])
-    cpu.memory[0x8200:0x8202] = struct.pack("<H", 0x8300)
-    pattern = bytes([2, 3, 0xb0, 0xf7, 8, 0x2c, 0xf7, 15, 0x28])
-    cpu.memory[0x8300:0x8300 + len(pattern)] = pattern
-    cpu.hl = 0x8000
-    call("StartSong")
-    for expected in [(0x80, 0x2c, 0x8306), (0xf0, 0x28, 0x8309), (0x80, 0x2c, 0x8306)]:
-        call("UpdateSound")
-        actual = (cpu.memory[symbols["masterVol"]],
-                  cpu.memory[symbols["tracks.1.PeriodIndex"]] & 0x7f,
-                  struct.unpack_from("<H", cpu.memory, symbols["tracks.1.Pattern_Ptr"])[0])
-        if actual != expected:
-            raise AssertionError(f"{rom} global volume, note, pointer: {actual} != {expected}")
-
-
-def game_gear(rom, header, orders):
-    cpu, symbols, call = z80_player(rom)
+    sms = rom.suffix == ".sms"
+    count = 13 if sms else 4
     visited = []
-    expected = [(i, symbols[f"tracks.{i + 1}.Speed"]) for i in range(4)]
+    expected = [(i, symbols[f"tracks.{i + 1}.Speed"]) for i in range(count)]
     # Check the index and the actual track pointer independently.
     cpu.mark_addr(symbols["UpdateSound@loop"], cpu.READ_MARK)
 
     def read(address):
-        visited.append((cpu.b, cpu.hl))
+        visited.append((cpu.b, cpu.ix if sms else cpu.hl))
         return cpu.memory[address]
 
     cpu.set_read_callback(read)
 
+    def call(name):
+        visited.clear()
+        cpu.pc = symbols[name]
+        cpu.sp = 0xdfee
+        cpu.memory[cpu.sp:cpu.sp + 2] = b"\x00\xe0"
+        # A call can straddle the emulator's periodic frame event.
+        for _ in range(2):
+            cpu.run()
+            if cpu.pc == 0xe000:
+                break
+        if cpu.pc != 0xe000 or cpu.sp != 0xdff0:
+            raise RuntimeError(f"{rom}: {name} stopped at {cpu.pc:#x} with SP={cpu.sp:#x}")
+        if name == "UpdateSound" and visited != expected:
+            raise AssertionError(f"{rom}: unexpected track order {visited}")
+
+    return cpu, symbols, call
+
+
+def sms_player(rom, channel, speed, pattern):
+    cpu, symbols, call = z80_player(rom)
+    song = bytearray([13, speed]) + bytes(13 * 8)
+    instruments = symbols[f"song_chn{channel}_instrument_table"]
+    struct.pack_into("<HHHH", song, 2 + channel * 8, 0x8100, 0x8200, instruments, 0)
+    cpu.memory[0x8000:0x8000 + len(song)] = song
+    cpu.memory[0x8100:0x8103] = bytes([0, 0xfe, 0])
+    cpu.memory[0x8200:0x8202] = struct.pack("<H", 0x8300)
+    cpu.memory[0x8300:0x8300 + len(pattern)] = pattern
+    cpu.hl = 0x8000
+    call("StartSong")
+    return cpu, symbols, call
+
+
+def check_global_volume(rom, channel):
+    # Enable one track at a time. Each F7 must continue into a note.
+    pattern = bytes([2, 3, 0xb0, 0xf7, 8, 0x2c, 0xf7, 15, 0x28])
+    cpu, symbols, call = sms_player(rom, channel, 1, pattern)
+    track = f"tracks.{channel + 1}"
+    for expected in [(0x80, 0x2c, 0x8306), (0xf0, 0x28, 0x8309), (0x80, 0x2c, 0x8306)]:
+        call("UpdateSound")
+        actual = (cpu.memory[symbols["masterVol"]],
+                  cpu.memory[symbols[f"{track}.PeriodIndex"]] & 0x7f,
+                  struct.unpack_from("<H", cpu.memory, symbols[f"{track}.Pattern_Ptr"])[0])
+        if actual != expected:
+            raise AssertionError(f"{rom} {track} global volume, note, pointer: {actual} != {expected}")
+
+
+def game_gear(rom, header, orders):
+    cpu, symbols, call = z80_player(rom)
     song = header + struct.pack("<HH", 0, 0x8100) + orders
     cpu.memory[0x8000:0x8000 + len(song)] = song
     cpu.memory[0x8100:0x8104] = struct.pack("<HH", 0x8200, 0x8300)
@@ -71,10 +87,7 @@ def game_gear(rom, header, orders):
     cpu.hl = 0x8000
     call("StartSong")
     while True:
-        visited.clear()
         call("UpdateSound")
-        if visited != expected:
-            raise AssertionError(f"{rom}: unexpected track order {visited}")
         yield [(cpu.memory[symbols[f"tracks.{i}.Speed"]],
                 cpu.memory[symbols[f"tracks.{i}.MasterVol"]]) for i in range(1, 5)]
 
@@ -192,7 +205,8 @@ def check_speed(rom):
 
 def check(rom):
     if rom.suffix == ".sms":
-        check_global_volume(rom)
+        for channel in range(13):
+            check_global_volume(rom, channel)
     else:
         check_speed(rom)
         if rom.suffix == ".gba":
