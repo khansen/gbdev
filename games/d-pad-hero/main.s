@@ -2151,6 +2151,7 @@ dw .pulsemod_tick     ; 9
     ; *** convert sine value to real delta freq, according to vibrato depth ***
     ld a, [hli] ; Track_Effect_Param
     and a, $0f ; VibratoDepth in lower 4 bits
+    jr z, .vib_advance
     ld e, a
     ld d, 0
     xor a, a
@@ -2192,8 +2193,8 @@ dw .pulsemod_tick     ; 9
     jr nc, .vib_done
     inc [hl] ; Track_PeriodHi
     .vib_done:
-    ; increment pos
     pop hl ; Track_Effect_Pos
+    .vib_advance:
     ld a, [hl-] ; Track_Effect_Pos
     ld c, a
     ld a, [hli] ; Track_Effect_Param

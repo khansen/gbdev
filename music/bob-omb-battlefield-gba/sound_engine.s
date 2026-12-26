@@ -250,6 +250,7 @@ update_sound__next_row:
     ldrb r2, [r0, #TRACK_PATTERN_ROWCOUNT_BYTE]
     ldrb r3, [r0, #TRACK_PATTERN_ROW_BYTE]
     add r3, r3, #1
+    and r3, r3, #0xff @ 256 rows are encoded as zero
     cmp r3, r2 @ row == rowCount?
     bne update_sound__no_new_pattern
     @ end of pattern
@@ -769,13 +770,7 @@ vibrato_effect_tick:
     @ *** convert sine value to real delta freq, according to vibrato depth ***
     ldrb r3, [r0, #TRACK_EFFECT_PARAM_BYTE]
     and r3, r3, #0x0f @ VibratoDepth in lower 4 bits
-    eor r4, r4, r4
-    @ this loop performs SineValue*VibratoDepth, putting result in r4
-    1:
-    add r4, r2
-    subs r3, r3, #1
-    bne 1b
-    @ compute (SineValue*VibratoDepth)/128
+    mul r4, r2, r3
     lsr r3, r4, #7
     ldrb r2, [r0, #TRACK_EFFECT_POS_BYTE]
     tst r2, #0x20

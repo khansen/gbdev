@@ -471,11 +471,7 @@ UpdateSound:
     @loop:
     ld a, [ix + Track.Speed]
     cp a, $ff   ; is track used?
-    jr nz, @process_track
-    ld de, _sizeof_Track
-    add ix, de
-    jp @next_track
-    @process_track:
+    jp z, @next_track
     inc [ix + Track.Tick]
     cp a, [ix + Track.Tick] ; speed == tick?
     jr z, @next_row
@@ -1305,7 +1301,6 @@ GoPatternCommand:
     jr .done_panning
 
     .set_global_vol:
-    pop hl ; Pattern_Ptr (lo)
     pop de ; pattern data ptr
     ld a, [de] ; new global vol (0..F)
     inc de
@@ -1527,6 +1522,7 @@ EffectTick:
     ; *** convert sine value to real delta freq, according to vibrato depth ***
     ld a, [ix + Track.Effect_Param]
     and a, $0f ; VibratoDepth in lower 4 bits
+    jr z, .vib_done
     ld e, a
     ld d, 0
     xor a, a
