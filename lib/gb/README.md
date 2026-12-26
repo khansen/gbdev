@@ -207,12 +207,14 @@ tables referenced by the engine.
 
 `SOUND_ENGINE_ENABLE_PAUSE`
 
-Pause support is opt-in. Projects that do not define this flag do not pay the
-ROM cost for pause/unpause handling, paused render muting, or pause-safe output
-routing, and do not pay the HRAM cost for the output-routing shadow/pending
-mask.
+Enables pause and resume with saved output routing and temporary output masks.
 Projects that enable it can call `PauseMusic`, `UnpauseMusic`,
 `QueueSoundOutputMask`, `SilenceSoundOutput`, and `RestoreSoundOutput`.
+
+`SOUND_ENGINE_MUTE_ROUTING`
+
+The standalone player mutes both stereo outputs per channel and restores the
+song's current panning on unmute. Use this option only without pause or SFX.
 
 `SOUND_ENGINE_ENABLE_STOP`
 

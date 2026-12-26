@@ -5,8 +5,8 @@ PLAYER_HEADERS := $(SHARED_GB_LIB)/hardware.inc $(SHARED_GB_LIB)/sound-engine.in
 $(PROGRAM).o: main.s song.s song.inc $(SHARED_GB_LIB)/player.inc $(PLAYER_HEADERS) $(PLAYER_UI)
 	rgbasm -I $(SHARED_GB_LIB)/ -o $@ main.s
 
-sound-engine.o: $(SHARED_GB_LIB)/sound-engine.s $(PLAYER_HEADERS)
-	rgbasm $(ROM_DELAY_FLAG) -I $(SHARED_GB_LIB)/ -o $@ $<
+sound-engine.o: $(SHARED_GB_LIB)/sound-engine.s $(PLAYER_HEADERS) $(SHARED_GB_LIB)/player.mk
+	rgbasm -D SOUND_ENGINE_MUTE_ROUTING $(ROM_DELAY_FLAG) -I $(SHARED_GB_LIB)/ -o $@ $<
 	$(ROM_DELAY_STAMP)
 
 .PHONY: clean
